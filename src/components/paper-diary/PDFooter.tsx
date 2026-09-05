@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { PD, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
+import { PDLogo } from './PDLogo';
 
 const COLS = [
   {
@@ -60,13 +61,8 @@ export function PDFooter() {
         >
           {/* Brand col */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, marginBottom: 12 }}>
-              <span style={{ fontFamily: '"Inter Tight", sans-serif', fontWeight: 600, fontSize: 22, letterSpacing: '-0.8px' }}>
-                coworkings
-              </span>
-              <span style={{ fontFamily: PD_FONT_HAND, fontSize: 26, color: PD.margin }}>
-                .cz
-              </span>
+            <div style={{ marginBottom: 14 }}>
+              <PDLogo variant="stacked" markSize={42} ink={PD.paperWhite} />
             </div>
             <p style={{ fontSize: 13, opacity: 0.7, lineHeight: 1.6, margin: 0 }}>
               Největší coworkingový portál v ČR. Najdi prostor, eventy, lidi a zakázky.

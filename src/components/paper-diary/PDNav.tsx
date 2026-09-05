@@ -4,8 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
-import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND } from './tokens';
+import { PD, PD_FONT_BODY, PD_FONT_HAND } from './tokens';
 import { HandUnderline } from './primitives';
+import { PDLogo } from './PDLogo';
 import { PDDiaryDrawer } from './PDDiaryDrawer';
 
 const NAV_ITEMS = [
@@ -62,23 +63,8 @@ export function PDNav() {
         >
           {/* Logo + desktop nav */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'baseline', gap: 2, textDecoration: 'none' }}>
-              <span
-                style={{
-                  fontFamily: PD_FONT_DISPLAY, fontWeight: 600, fontSize: 22,
-                  letterSpacing: '-0.8px', color: PD.ink,
-                }}
-              >
-                coworkings
-              </span>
-              <span
-                style={{
-                  fontFamily: PD_FONT_HAND, fontSize: 26, color: PD.margin,
-                  marginLeft: 2, transform: 'translateY(-2px)', display: 'inline-block',
-                }}
-              >
-                .cz
-              </span>
+            <Link href="/" aria-label="coworkings.cz — domů" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+              <PDLogo variant="horizontal" markSize={30} />
             </Link>
 
             <nav className="hidden md:flex" style={{ gap: 26, fontSize: 14 }}>
