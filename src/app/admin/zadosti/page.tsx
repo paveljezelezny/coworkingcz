@@ -23,6 +23,7 @@ interface Claim {
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'pending', label: 'Čekající', color: 'text-yellow-700 bg-yellow-100' },
+  { value: 'transfer_pending', label: 'Převody', color: 'text-purple-700 bg-purple-100' },
   { value: 'approved', label: 'Schválené', color: 'text-green-700 bg-green-100' },
   { value: 'rejected', label: 'Zamítnuté', color: 'text-red-700 bg-red-100' },
   { value: 'all', label: 'Vše', color: 'text-gray-700 bg-gray-100' },
@@ -30,9 +31,10 @@ const STATUS_FILTER_OPTIONS = [
 
 function statusBadge(status: string) {
   if (status === 'pending') return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700 inline-flex items-center gap-1"><Clock className="w-3 h-3" />Čekající</span>;
+  if (status === 'transfer_pending') return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700 inline-flex items-center gap-1"><Clock className="w-3 h-3" />Čeká na převod</span>;
   if (status === 'approved') return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 inline-flex items-center gap-1"><Check className="w-3 h-3" />Schváleno</span>;
   if (status === 'rejected') return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 inline-flex items-center gap-1"><X className="w-3 h-3" />Zamítnuto</span>;
-  return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">{status}</span>;
+  return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Neznámý stav</span>;
 }
 
 export default function AdminClaimsPage() {
@@ -64,7 +66,7 @@ export default function AdminClaimsPage() {
     setTimeout(() => setToast(null), 3500);
   }
 
-  async function handleAction(claimId: string, action: 'approve' | 'reject') {
+  async function handleAction(claimId: string, action: 'approve' | 'reject' | 'accept_transfer') {
     setActionLoading(claimId + action);
     try {
       const res = await fetch(`/api/admin/claims/${claimId}`, {
@@ -77,7 +79,11 @@ export default function AdminClaimsPage() {
         showToast(err.error ?? 'Chyba', 'error');
         return;
       }
-      showToast(action === 'approve' ? 'Žádost schválena ✓' : 'Žádost zamítnuta', action === 'approve' ? 'success' : 'error');
+      const isReject = action === 'reject';
+      showToast(
+        action === 'accept_transfer' ? 'Převod schválen ✓' : action === 'approve' ? 'Žádost schválena ✓' : 'Žádost zamítnuta',
+        isReject ? 'error' : 'success',
+      );
       fetchClaims(statusFilter);
     } catch {
       showToast('Chyba serveru', 'error');
@@ -225,6 +231,26 @@ export default function AdminClaimsPage() {
                     >
                       <Check className="w-4 h-4" />
                       Schválit
+                    </button>
+                    <button
+                      onClick={() => handleAction(claim.id, 'reject')}
+                      disabled={!!actionLoading}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-red-300 text-red-600 text-sm font-semibold rounded-lg hover:bg-red-50 disabled:opacity-60 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                      Zamítnout
+                    </button>
+                  </div>
+                )}
+                {claim.status === 'transfer_pending' && (
+                  <div className="flex flex-row sm:flex-col gap-2 sm:items-end flex-shrink-0">
+                    <button
+                      onClick={() => handleAction(claim.id, 'accept_transfer')}
+                      disabled={!!actionLoading}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 disabled:opacity-60 transition-colors"
+                    >
+                      <Check className="w-4 h-4" />
+                      Schválit převod
                     </button>
                     <button
                       onClick={() => handleAction(claim.id, 'reject')}

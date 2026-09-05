@@ -129,7 +129,8 @@ export async function ensureCowOsTables(): Promise<void> {
       "variableSymbol" TEXT NOT NULL,
       "qrPaymentCode" TEXT,
       "notes" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE("coworkingSlug", "invoiceNumber")
     )`,
 
     `CREATE TABLE IF NOT EXISTS "CowOsResource" (

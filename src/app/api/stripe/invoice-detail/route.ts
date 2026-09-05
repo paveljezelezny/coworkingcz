@@ -27,8 +27,9 @@ export async function GET(req: NextRequest) {
     });
 
     // Bezpečnostní kontrola — faktura musí patřit přihlášenému uživateli
-    const customer = invoice.customer as Stripe.Customer | null;
-    if (customer && !customer.deleted && customer.email !== session.user.email) {
+    // Fail-closed: bez ověřitelného vlastníka (chybějící/smazaný customer) přístup nedáme
+    const customer = invoice.customer as Stripe.Customer | Stripe.DeletedCustomer | null;
+    if (!customer || customer.deleted || customer.email !== session.user.email) {
       return NextResponse.json({ error: 'Přístup odepřen' }, { status: 403 });
     }
 
@@ -43,9 +44,9 @@ export async function GET(req: NextRequest) {
       periodEnd:   invoice.period_end,
       description: invoice.lines?.data?.[0]?.description ?? null,
       pdfUrl:      invoice.invoice_pdf,
-      customerName:    customer && !customer.deleted ? customer.name : null,
-      customerEmail:   customer && !customer.deleted ? customer.email : session.user.email,
-      customerAddress: customer && !customer.deleted && customer.address
+      customerName:    customer.name,
+      customerEmail:   customer.email,
+      customerAddress: customer.address
         ? [customer.address.line1, customer.address.postal_code, customer.address.city].filter(Boolean).join(', ')
         : null,
     });

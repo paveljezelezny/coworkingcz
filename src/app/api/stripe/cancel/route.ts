@@ -56,10 +56,12 @@ export async function POST() {
       cancel_at_period_end: true,
     });
 
+    // current_period_end je od API 2025+ na SubscriptionItem, ne na Subscription
+    const itemPeriodEnd = cancelled.items.data[0]?.current_period_end;
     const endsAt = cancelled.cancel_at
       ? new Date(cancelled.cancel_at * 1000).toISOString()
-      : cancelled.current_period_end
-        ? new Date(cancelled.current_period_end * 1000).toISOString()
+      : itemPeriodEnd
+        ? new Date(itemPeriodEnd * 1000).toISOString()
         : null;
 
     console.log(`[stripe/cancel] Subscription ${subscriptionId} set to cancel at period end (${endsAt})`);

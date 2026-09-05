@@ -57,8 +57,11 @@ export default function SettingsPage() {
       const res = await fetch(`/api/cow-os/billing-profile?slug=${slug}`);
       if (res.ok) {
         const data = await res.json();
-        setBillingProfile(data);
-        setForm(data);
+        // API vrací 200 s null, dokud profil neexistuje — nechat výchozí prázdný form
+        if (data) {
+          setBillingProfile(data);
+          setForm(data);
+        }
       } else {
         setBillingProfile(null);
       }
@@ -93,13 +96,6 @@ export default function SettingsPage() {
     }
   };
 
-  const calculateIban = (bankAccount: string): string => {
-    // Simplified IBAN calculation for CZ bank accounts
-    // Real implementation would use proper IBAN calculation
-    if (!bankAccount) return '';
-    return `CZ${bankAccount.slice(-16)}`;
-  };
-
   const handleSaveBillingProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -107,13 +103,14 @@ export default function SettingsPage() {
       setError(null);
       setSuccess(null);
 
+      // IBAN odvozuje server z bankovního účtu — neposílat
+      const payload = { ...form };
+      delete payload.iban;
+
       const res = await fetch(`/api/cow-os/billing-profile?slug=${slug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          iban: calculateIban(form.bankAccount || ''),
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) throw new Error('Chyba při ukládání');
@@ -246,10 +243,12 @@ export default function SettingsPage() {
                 <label className="text-sm font-medium text-gray-700 block mb-1">IBAN</label>
                 <input
                   type="text"
-                  value={form.bankAccount ? calculateIban(form.bankAccount) : ''}
+                  value={billingProfile?.iban || ''}
                   readOnly
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-600"
+                  placeholder="Odvodí se automaticky po uložení"
                 />
+                <p className="text-xs text-gray-500 mt-1">Odvozuje se automaticky z bankovního účtu při uložení.</p>
               </div>
 
               <div>

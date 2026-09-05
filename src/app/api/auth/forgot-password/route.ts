@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { createPasswordResetToken, PASSWORD_RESET_TOKEN_HOURS } from '@/lib/auth-tokens';
+import { createPasswordResetToken, PASSWORD_RESET_TOKEN_HOURS, PWRESET_PREFIX } from '@/lib/auth-tokens';
 import { sendPasswordResetEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,22 @@ export async function POST(req: NextRequest) {
 
   // Pokud uživatel neexistuje nebo nemá heslo (jen Google login), nic neposíláme.
   if (!user || !user.password) return okResponse;
+
+  // Cooldown 5 minut: VerificationToken nemá createdAt, čas vzniku odvozujeme
+  // z expires (vznik + PASSWORD_RESET_TOKEN_HOURS). Odpověď je stejná 200,
+  // jen se nepošle další mail (anti-enumeration zůstává).
+  try {
+    const cooldownThreshold = new Date(
+      Date.now() + (PASSWORD_RESET_TOKEN_HOURS * 60 - 5) * 60 * 1000
+    );
+    const recentToken = await prisma.verificationToken.findFirst({
+      where: { identifier: PWRESET_PREFIX + email, expires: { gt: cooldownThreshold } },
+    });
+    if (recentToken) return okResponse;
+  } catch (err) {
+    console.error('[forgot-password] cooldown check failed', err);
+    return okResponse;
+  }
 
   let token: string;
   try {

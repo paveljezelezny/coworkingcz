@@ -5,7 +5,6 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search, MapPin, ChevronLeft, Check, Clock, ArrowRightLeft, Lock, Loader, X, AlertCircle } from 'lucide-react';
-import { coworkingsData } from '@/lib/data/coworkings';
 import type { CoworkingSpace } from '@/lib/types';
 
 type Status = 'free' | 'owned_by_me' | 'owned_by_other' | 'pending_mine' | 'transfer_pending_mine' | 'rejected_mine';
@@ -186,10 +185,10 @@ export default function PrivlastnitPage() {
     if (sessionStatus !== 'authenticated') return;
 
     Promise.all([
-      fetch('/api/admin/coworkings', { cache: 'no-store' }).then(r => (r.ok ? r.json() : coworkingsData)).catch(() => coworkingsData),
+      fetch('/api/coworkings').then(r => (r.ok ? r.json() : [])).catch(() => []),
       fetch('/api/coworking-edits/bulk-status').then(r => (r.ok ? r.json() : { statuses: {} })).catch(() => ({ statuses: {} })),
     ]).then(([cws, { statuses: s }]) => {
-      setAllCoworkings(Array.isArray(cws) ? cws : coworkingsData);
+      setAllCoworkings(Array.isArray(cws) ? cws : []);
       setStatuses(s || {});
     }).finally(() => setLoading(false));
   }, [sessionStatus, router]);

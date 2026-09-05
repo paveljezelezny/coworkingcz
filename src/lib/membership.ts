@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
  * Paid tiers — anything above "free" (or null) that isn't expired.
  * Corporate has no mandatory expiry — active unless explicitly expired.
  */
-const PAID_TIERS = new Set(['monthly', 'yearly', 'corporate', 'trial_monthly', 'trial_yearly']);
+// small/medium/large = coworking_* plány (webhook tierFromPlan ukládá bez prefixu)
+const PAID_TIERS = new Set(['monthly', 'yearly', 'corporate', 'small', 'medium', 'large', 'trial_monthly', 'trial_yearly']);
 
 function isPaidTierActive(tier: string | null, end: Date | null): boolean {
   if (!tier || tier === 'free') return false;

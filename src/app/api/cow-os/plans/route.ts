@@ -16,9 +16,17 @@ export async function GET(req: NextRequest) {
     await ensureCowOsTables();
 
     const plans = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
-      `SELECT * FROM "CowOsMembershipPlan"
-       WHERE "coworkingSlug" = $1
-       ORDER BY "sortOrder" ASC`,
+      `SELECT p.*,
+              COALESCE(mc."memberCount", 0) as "memberCount"
+       FROM "CowOsMembershipPlan" p
+       LEFT JOIN (
+         SELECT "planId", COUNT(*)::int as "memberCount"
+         FROM "CowOsMember"
+         WHERE "status" = 'active'
+         GROUP BY "planId"
+       ) mc ON mc."planId" = p."id"
+       WHERE p."coworkingSlug" = $1
+       ORDER BY p."sortOrder" ASC`,
       auth.coworkingSlug
     );
 

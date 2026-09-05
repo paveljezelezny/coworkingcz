@@ -20,6 +20,7 @@ interface Member {
   membershipStart: string;
   nextRenewalDate: string;
   autoRenew: boolean;
+  notes?: string;
 }
 
 interface Plan {
@@ -71,7 +72,7 @@ function MemberModal({
     company: member?.company ?? '',
     ico: member?.ico ?? '',
     planId: member?.planId ?? '',
-    notes: '',
+    notes: member?.notes ?? '',
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -429,6 +430,11 @@ export default function MembersPage() {
                         <td className="px-4 py-3">
                           <p className="text-sm font-medium text-gray-900">{member.name}</p>
                           <p className="text-xs text-gray-400 sm:hidden">{member.email}</p>
+                          {member.notes && (
+                            <p className="text-xs text-gray-500 mt-0.5 max-w-xs truncate" title={member.notes}>
+                              {member.notes}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600 hidden sm:table-cell">{member.email}</td>
                         <td className="px-4 py-3 text-sm text-gray-600">{member.planName}</td>

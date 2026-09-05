@@ -8,14 +8,14 @@ import { sendVerificationEmail } from '@/lib/email';
 const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(6),
-  role: z.enum(['coworker', 'coworking_admin']).default('coworker'),
+  password: z.string().min(8),
 });
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, email, password, role } = registerSchema.parse(body);
+    const { name, email: rawEmail, password } = registerSchema.parse(body);
+    const email = rawEmail.trim().toLowerCase();
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -24,8 +24,9 @@ export async function POST(req: NextRequest) {
 
     const hashed = await bcrypt.hash(password, 12);
 
+    // Roli si klient nevybírá — coworking_admin se stává až přes schválený claim
     const user = await prisma.user.create({
-      data: { name, email, password: hashed, role },
+      data: { name, email, password: hashed, role: 'coworker' },
       select: { id: true, email: true, name: true, role: true },
     });
 
@@ -53,8 +54,6 @@ export async function POST(req: NextRequest) {
     } catch (mailErr) {
       console.warn('[register] verification mail failed', mailErr);
     }
-    // Backup log pro debug / pokud mail selže
-    console.log(`[VERIFY] Email verification link for ${email}: ${verifyUrl}`);
 
     return NextResponse.json({
       success: true,

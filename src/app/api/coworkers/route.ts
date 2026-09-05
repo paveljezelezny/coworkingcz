@@ -32,9 +32,8 @@ export async function GET(req: NextRequest) {
     const offset = (page - 1) * limit;
     const cwFilter = searchParams.get('coworking') ?? null;
 
-    const whereExtra = cwFilter
-      ? `AND cp."homeCoworkingSlug" = '${cwFilter.replace(/'/g, "''")}'`
-      : '';
+    const whereExtra = cwFilter ? `AND cp."homeCoworkingSlug" = $1` : '';
+    const queryArgs = cwFilter ? [cwFilter] : [];
 
     const [rows, countResult] = await Promise.all([
       prisma.$queryRawUnsafe<Record<string, unknown>[]>(`
@@ -66,7 +65,7 @@ export async function GET(req: NextRequest) {
           ${whereExtra}
         ORDER BY u.name ASC NULLS LAST
         LIMIT ${limit} OFFSET ${offset}
-      `),
+      `, ...queryArgs),
       prisma.$queryRawUnsafe<[{ count: bigint }]>(`
         SELECT COUNT(*) AS count
         FROM "CoworkerProfile" cp
@@ -74,7 +73,7 @@ export async function GET(req: NextRequest) {
           AND cp."membershipTier" IS NOT NULL
           AND cp."membershipTier" NOT IN ('free')
           ${whereExtra}
-      `),
+      `, ...queryArgs),
     ]);
 
     const total = Number(countResult[0]?.count ?? 0);

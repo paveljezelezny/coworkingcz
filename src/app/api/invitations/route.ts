@@ -45,6 +45,25 @@ export async function POST(req: NextRequest) {
   // proto cast na any. Na Vercel/lokál Prisma sám generuje při buildu.
   const db = prisma as any;
 
+  // Rate limit: max 5 submitů z jedné IP za 60 minut. Bez ipHash (chybí header,
+  // např. lokálně) check přeskakujeme — nechceme sčítat všechny NULL řádky dohromady.
+  if (ipHash) {
+    try {
+      const recentCount = await db.invitation.count({
+        where: { ipHash, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+      });
+      if (recentCount >= 5) {
+        return NextResponse.json(
+          { error: 'Příliš mnoho pokusů z této adresy. Zkus to prosím za hodinu.' },
+          { status: 429 }
+        );
+      }
+    } catch (err) {
+      // Selhání rate-limit checku nesmí blokovat sběr leadů
+      console.error('[invitations] rate-limit check failed', err);
+    }
+  }
+
   let isNewLead = false;
   try {
     // Zjistíme, zda email už není v DB — jen novým leadům posíláme potvrzení,

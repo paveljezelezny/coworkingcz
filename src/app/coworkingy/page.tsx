@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { coworkingsData } from '@/lib/data/coworkings';
 import { AMENITY_LABELS, type CoworkingSpace } from '@/lib/types';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO, toneColor } from '@/components/paper-diary/tokens';
 import { NotebookPaper, Stamp, PhotoPlaceholder } from '@/components/paper-diary/primitives';
@@ -33,14 +32,22 @@ function CoworkingyPageInner() {
   const [expanded, setExpanded] = useState(false);
   const [coworkings, setCoworkings] = useState<CoworkingSpace[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [ownershipStatuses, setOwnershipStatuses] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
-    fetch('/api/admin/coworkings', { cache: 'no-store' })
+    setLoading(true);
+    setLoadError(false);
+    fetch('/api/coworkings')
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => mounted && setCoworkings(Array.isArray(d) ? d : coworkingsData))
-      .catch(() => mounted && setCoworkings(coworkingsData))
+      .then((d) => {
+        if (!mounted) return;
+        if (Array.isArray(d)) setCoworkings(d);
+        else { setCoworkings([]); setLoadError(true); }
+      })
+      .catch(() => { if (mounted) { setCoworkings([]); setLoadError(true); } })
       .finally(() => mounted && setLoading(false));
     // Best-effort fetch of ownership statuses (works only when authenticated; silently fails otherwise)
     fetch('/api/coworking-edits/bulk-status')
@@ -48,7 +55,7 @@ function CoworkingyPageInner() {
       .then((d) => mounted && setOwnershipStatuses(d.statuses || {}))
       .catch(() => { /* silent */ });
     return () => { mounted = false; };
-  }, []);
+  }, [reloadKey]);
 
   const cities = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -211,6 +218,19 @@ function CoworkingyPageInner() {
             <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: PD_FONT_HAND, fontSize: 22, color: PD.inkMuted }}>
               ↻ načítám…
             </div>
+          ) : loadError ? (
+            <div style={{ padding: '60px 0', textAlign: 'center' }}>
+              <div style={{ fontFamily: PD_FONT_HAND, fontSize: 36, color: PD.inkMuted, marginBottom: 8, transform: 'rotate(-2deg)', display: 'inline-block' }}>
+                ¯\_(ツ)_/¯
+              </div>
+              <div style={{ fontSize: 16, color: PD.inkSoft, marginBottom: 16 }}>Coworkingy se nepodařilo načíst.</div>
+              <button
+                onClick={() => setReloadKey((k) => k + 1)}
+                style={{ padding: '10px 22px', background: PD.ink, color: PD.paperWhite, border: 'none', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Zkusit znovu
+              </button>
+            </div>
           ) : filtered.length === 0 ? (
             <div style={{ padding: '60px 0', textAlign: 'center' }}>
               <div style={{ fontFamily: PD_FONT_HAND, fontSize: 36, color: PD.inkMuted, marginBottom: 8, transform: 'rotate(-2deg)', display: 'inline-block' }}>
@@ -245,7 +265,7 @@ function CoworkingyPageInner() {
                     })()}
                     {photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt={s.name} style={{ width: '100%', height: 170, objectFit: 'cover', display: 'block' }} />
+                      <img src={photo} alt={s.name} loading="lazy" decoding="async" style={{ width: '100%', height: 170, objectFit: 'cover', display: 'block' }} />
                     ) : (
                       <PhotoPlaceholder label={s.name.toLowerCase()} tone={tone} style={{ height: 170 }} />
                     )}

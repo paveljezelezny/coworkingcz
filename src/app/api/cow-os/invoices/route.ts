@@ -209,14 +209,28 @@ export async function POST(req: NextRequest) {
     const taxAmount = subtotal * taxRate;
     const total = subtotal + taxAmount;
 
-    // Generate invoice number
-    const nextInvoiceNumber = (billing.nextInvoiceNumber as number) + 1;
+    // Claim invoice number atomically (single UPDATE … RETURNING — no read-compute-write race)
+    const claimRows = await prisma.$queryRawUnsafe<{ nextInvoiceNumber: number }[]>(
+      `UPDATE "CowOsBillingProfile"
+       SET "nextInvoiceNumber" = "nextInvoiceNumber" + 1
+       WHERE "coworkingSlug" = $1
+       RETURNING "nextInvoiceNumber"`,
+      auth.coworkingSlug
+    );
+    if (claimRows.length === 0) {
+      return NextResponse.json(
+        { error: 'Nejprve vyplňte fakturační údaje' },
+        { status: 400 }
+      );
+    }
+    // RETURNING vrací už inkrementovanou hodnotu — číslo této faktury je o 1 nižší (default 1 → první faktura 001)
+    const invoiceSeq = Number(claimRows[0].nextInvoiceNumber) - 1;
     const invoicePrefix = billing.invoicePrefix as string;
-    const invoiceNumber = `${invoicePrefix}-${String(nextInvoiceNumber).padStart(3, '0')}`;
+    const invoiceNumber = `${invoicePrefix}-${String(invoiceSeq).padStart(3, '0')}`;
 
     // Generate variable symbol
     const year = new Date().getFullYear();
-    const variableSymbol = `${year}${String(nextInvoiceNumber).padStart(3, '0')}`;
+    const variableSymbol = `${year}${String(invoiceSeq).padStart(3, '0')}`;
 
     // Convert bank account to IBAN if needed
     let iban = billing.iban as string | null;
@@ -278,13 +292,6 @@ export async function POST(req: NextRequest) {
       spaydString || null,
       notes,
       now
-    );
-
-    // Increment nextInvoiceNumber in billing profile
-    await prisma.$executeRawUnsafe(
-      `UPDATE "CowOsBillingProfile" SET "nextInvoiceNumber" = $1 WHERE "coworkingSlug" = $2`,
-      nextInvoiceNumber,
-      auth.coworkingSlug
     );
 
     // Fetch and return the created invoice

@@ -453,6 +453,7 @@ model CowOsInvoice {
   notes            String?   @db.Text
   createdAt        DateTime  @default(now())
 
+  @@unique([coworkingSlug, invoiceNumber])
   @@index([coworkingSlug])
   @@index([coworkingSlug, status])
   @@index([memberId])

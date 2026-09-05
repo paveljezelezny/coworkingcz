@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { coworkingsData } from '@/lib/data/coworkings';
 import { CoworkingSpace } from '@/lib/types';
 import { getMarkerCoords } from '@/components/GoogleMap';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
@@ -17,17 +16,29 @@ const TONE_BY_CITY: Record<string, 'amber' | 'moss' | 'coral' | 'accent' | 'ink'
 };
 
 export default function MapaPage() {
-  const [coworkings, setCoworkings] = useState<CoworkingSpace[]>(coworkingsData);
+  const [coworkings, setCoworkings] = useState<CoworkingSpace[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [selectedCoworking, setSelectedCoworking] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/coworkings')
-      .then((r) => r.json())
-      .then((data) => { if (Array.isArray(data)) setCoworkings(data); })
-      .catch(() => { /* fallback to static */ });
-  }, []);
+    let mounted = true;
+    setLoading(true);
+    setLoadError(false);
+    fetch('/api/coworkings')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        if (!mounted) return;
+        if (Array.isArray(data)) setCoworkings(data);
+        else setLoadError(true);
+      })
+      .catch(() => { if (mounted) setLoadError(true); })
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, [reloadKey]);
 
   const cities = Array.from(new Set(coworkings.map((cw) => cw.city))).sort();
   const filtered = coworkings.filter((cw) => {
@@ -115,7 +126,21 @@ export default function MapaPage() {
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {filtered.length === 0 ? (
+            {loading ? (
+              <div style={{ padding: '40px 0', textAlign: 'center', fontFamily: PD_FONT_HAND, fontSize: 22, color: PD.inkMuted }}>
+                ↻ načítám…
+              </div>
+            ) : loadError ? (
+              <div style={{ padding: '40px 0', textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: PD.inkSoft, marginBottom: 12 }}>Coworkingy se nepodařilo načíst.</div>
+                <button
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  style={{ padding: '8px 18px', background: PD.ink, color: PD.paperWhite, border: 'none', fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Zkusit znovu
+                </button>
+              </div>
+            ) : filtered.length === 0 ? (
               <div style={{ padding: '40px 0', textAlign: 'center' }}>
                 <div style={{ fontFamily: PD_FONT_HAND, fontSize: 28, color: PD.inkMuted, marginBottom: 6, transform: 'rotate(-2deg)', display: 'inline-block' }}>
                   ¯\_(ツ)_/¯
@@ -145,7 +170,7 @@ export default function MapaPage() {
                   )}
                   {cw.photos && cw.photos[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cw.photos[0].url} alt={cw.name} style={{ width: '100%', height: 110, objectFit: 'cover', display: 'block' }} />
+                    <img src={cw.photos[0].url} alt={cw.name} loading="lazy" decoding="async" style={{ width: '100%', height: 110, objectFit: 'cover', display: 'block' }} />
                   ) : (
                     <PhotoPlaceholder label={cw.name.toLowerCase()} tone={tone} style={{ height: 110 }} />
                   )}

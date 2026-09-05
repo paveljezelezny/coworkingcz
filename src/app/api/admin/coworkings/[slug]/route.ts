@@ -66,21 +66,29 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Coworking not found' }, { status: 404 });
     }
 
-    // Uložit do DB s reálným userId ze session — žádné tiché spolknutí chyby
+    // Merge přes existující override — admin edit nesmí smazat dřívější klíče.
+    // userId se nastavuje jen při create: vlastnictví drží approved CoworkingClaim
+    // a přepis userId na admina by majiteli vzal přístup do /spravce.
+    const existing = await prisma.coworkingEdit.findUnique({
+      where: { coworkingSlug: params.slug },
+      select: { data: true },
+    });
+    const prior = (existing?.data as Record<string, unknown> | null) ?? {};
+    const mergedData = { ...prior, ...body };
+
     await prisma.coworkingEdit.upsert({
       where: { coworkingSlug: params.slug },
       update: {
-        data: body,
-        userId,
+        data: mergedData,
       },
       create: {
         coworkingSlug: params.slug,
-        data: body,
+        data: mergedData,
         userId,
       },
     });
 
-    const merged = { ...base, ...body };
+    const merged = { ...base, ...mergedData };
     return NextResponse.json(merged);
   } catch (error: any) {
     console.error('PUT coworking error:', error);
@@ -122,9 +130,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const prior = (existing?.data as Record<string, unknown> | null) ?? {};
     const mergedData = { ...prior, deleted: true };
 
+    // userId jen při create — nepřepisovat vlastníka na admina (viz PUT)
     await prisma.coworkingEdit.upsert({
       where: { coworkingSlug: params.slug },
-      update: { data: mergedData, userId },
+      update: { data: mergedData },
       create: { coworkingSlug: params.slug, data: mergedData, userId },
     });
 

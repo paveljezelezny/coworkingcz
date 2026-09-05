@@ -1,6 +1,5 @@
 import {
   getFeaturedCoworkings,
-  getCitiesWithCount,
   coworkingsData,
 } from '@/lib/data/coworkings';
 import { prisma } from '@/lib/prisma';
@@ -29,20 +28,38 @@ interface HomeListing {
   userName: string;
 }
 
-// ─── Static name map (DB overrides) ──────────────────────────────────────────
+// ─── DB overrides (jen name/deleted/isActive) ────────────────────────────────
 
-async function buildSlugNameMap(): Promise<Record<string, string>> {
-  const map: Record<string, string> = {};
-  for (const cw of coworkingsData) map[cw.slug] = cw.name;
+interface CoworkingOverride {
+  name: string | null;
+  deleted: boolean;
+  isActive: boolean | null; // null = override neurčuje
+}
+
+async function fetchCoworkingOverrides(): Promise<Map<string, CoworkingOverride>> {
+  const map = new Map<string, CoworkingOverride>();
   try {
-    const edits = await prisma.coworkingEdit.findMany({
-      select: { coworkingSlug: true, data: true },
-    });
-    for (const edit of edits) {
-      const d = edit.data as Record<string, unknown>;
-      if (d?.name && typeof d.name === 'string') {
-        map[edit.coworkingSlug] = d.name;
-      }
+    // Raw query jen na tři JSON klíče — netahat celé data JSONy (fotky apod.)
+    // do paměti při každé ISR revalidaci.
+    type Row = {
+      coworkingSlug: string;
+      name: string | null;
+      deleted: string | null;
+      isActive: string | null;
+    };
+    const rows = (await prisma.$queryRawUnsafe(
+      `SELECT "coworkingSlug",
+              data->>'name' AS "name",
+              data->>'deleted' AS "deleted",
+              data->>'isActive' AS "isActive"
+       FROM "CoworkingEdit"`
+    )) as Row[];
+    for (const r of rows) {
+      map.set(r.coworkingSlug, {
+        name: r.name,
+        deleted: r.deleted === 'true',
+        isActive: r.isActive == null ? null : r.isActive === 'true',
+      });
     }
   } catch {
     // edit table may not exist
@@ -141,15 +158,30 @@ const TONE_BY_CITY: Record<string, 'amber' | 'moss' | 'coral' | 'accent' | 'ink'
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function Home() {
-  const [events, listings, , coworkerCount] = await Promise.all([
+  const [events, listings, overrides, coworkerCount] = await Promise.all([
     fetchUpcomingEvents(),
     fetchMarketplaceListings(),
-    buildSlugNameMap(),
+    fetchCoworkingOverrides(),
     getCoworkerCount(),
   ]);
 
-  const featuredRaw = getFeaturedCoworkings().slice(0, 6);
-  const cities = getCitiesWithCount();
+  // Smazané / zavřené (override deleted / isActive === false) na homepage nepatří
+  const isVisible = (slug: string) => {
+    const o = overrides.get(slug);
+    return !o || (!o.deleted && o.isActive !== false);
+  };
+
+  const visibleCoworkings = coworkingsData.filter((cw) => isVisible(cw.slug));
+  const featuredRaw = getFeaturedCoworkings().filter((cw) => isVisible(cw.slug)).slice(0, 6);
+
+  // Jako getCitiesWithCount, ale jen z viditelných coworkingů
+  const cityCount: Record<string, number> = {};
+  for (const cw of visibleCoworkings) {
+    cityCount[cw.city] = (cityCount[cw.city] || 0) + 1;
+  }
+  const cities = Object.entries(cityCount)
+    .map(([city, count]) => ({ city, count }))
+    .sort((a, b) => b.count - a.count);
 
   // ── PD-tvarovaná data ─────────────────────────────────────
   const featured: PDHomeData['featured'] = featuredRaw.map((cw) => {
@@ -158,7 +190,7 @@ export default async function Home() {
     const fromDay = cw.prices?.dayPass?.from ?? null;
     return {
       id: cw.id,
-      name: cw.name,
+      name: overrides.get(cw.slug)?.name || cw.name,
       slug: cw.slug,
       city: cw.city ?? null,
       image: primaryPhoto,
@@ -181,7 +213,7 @@ export default async function Home() {
     title: e.title,
     startDate: e.startDate.toISOString(),
     eventType: e.eventType,
-    coworkingName: slugToName.get(e.coworkingSlug) || e.coworkingSlug,
+    coworkingName: overrides.get(e.coworkingSlug)?.name || slugToName.get(e.coworkingSlug) || e.coworkingSlug,
     coworkingSlug: e.coworkingSlug,
   }));
 
@@ -206,8 +238,8 @@ export default async function Home() {
     listings: pdListings,
     cities: cities.map((c) => ({ name: c.city, count: c.count })),
     stats: {
-      coworkings: coworkingsData.length,
-      cities: new Set(coworkingsData.map((cw) => cw.city)).size,
+      coworkings: visibleCoworkings.length,
+      cities: new Set(visibleCoworkings.map((cw) => cw.city)).size,
       coworkers: coworkerCount,
       events: events.length,
       listings: listings.length,

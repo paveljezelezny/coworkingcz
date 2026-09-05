@@ -17,7 +17,20 @@ export async function GET() {
     try {
       const edits = await prisma.coworkingEdit.findMany();
       for (const edit of edits) {
-        const data = edit.data as Record<string, unknown>;
+        const data = { ...(edit.data as Record<string, unknown>) };
+        // Admin UI ukládá fotky jako base64 data: URI (~stovky kB/kus) —
+        // do veřejného listingu nepatří, jinak je payload obří.
+        if (Array.isArray(data.photos)) {
+          const photos = (data.photos as Array<{ url?: unknown }>).filter(
+            (p) => !(typeof p?.url === 'string' && p.url.startsWith('data:'))
+          );
+          if (photos.length > 0) {
+            data.photos = photos;
+          } else {
+            // Prázdné pole by přebilo statická data — smazat klíč, ať platí fallback
+            delete data.photos;
+          }
+        }
         overrides[edit.coworkingSlug] = data;
       }
     } catch {
@@ -36,11 +49,13 @@ export async function GET() {
       });
 
     return NextResponse.json(merged, {
-      headers: { 'Cache-Control': 'no-store' },
+      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
     });
   } catch (error) {
     console.error('Error fetching coworkings:', error);
-    // Graceful fallback to static data
-    return NextResponse.json(coworkingsData);
+    // Graceful fallback to static data (i tady skrýt zavřené)
+    return NextResponse.json(
+      coworkingsData.filter((cw) => (cw as unknown as Record<string, unknown>).isActive !== false)
+    );
   }
 }

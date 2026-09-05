@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { coworkingsData } from '@/lib/data/coworkings';
 import { prisma } from '@/lib/prisma';
 
@@ -12,10 +14,16 @@ interface CoworkingWithOverride {
 
 /**
  * GET /api/admin/coworkings
- * Returns all coworkings with DB overrides merged
+ * Returns all coworkings with DB overrides merged — vyžaduje super_admin session.
+ * Veřejný katalog používá /api/coworkings (filtruje isActive a ořezává base64 fotky).
  */
 export async function GET(request: NextRequest) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user as any)?.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Přístup odmítnut' }, { status: 403 });
+    }
+
     // Get all coworkings from static data
     let result = [...coworkingsData];
 

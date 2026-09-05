@@ -54,8 +54,12 @@ export async function GET(
         return NextResponse.json({ error: auth.error }, { status: auth.status });
       }
 
-      // Verify member is the invoice's member
-      if (auth.userId !== memberUserId) {
+      // Verify member is the invoice's member — by linked userId or by email
+      // (members created before user-account linking have userId of someone else / null)
+      const sessionEmail = (auth.email || '').trim().toLowerCase();
+      const memberEmail = ((invoice.memberEmail as string) || '').trim().toLowerCase();
+      const emailMatches = sessionEmail !== '' && sessionEmail === memberEmail;
+      if (auth.userId !== memberUserId && !emailMatches) {
         return NextResponse.json(
           { error: 'Nemáte oprávnění k této faktuře' },
           { status: 403 }

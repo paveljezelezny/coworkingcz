@@ -43,6 +43,16 @@ interface WelcomeMemberProps extends BaseProps {
   endDate: Date;
 }
 
+/** Escape user-supplied text before interpolating into HTML e-mail bodies. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function fmtCzk(amount: number): string {
   return new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(amount);
 }
@@ -161,8 +171,8 @@ export function transferInvite(p: TransferInviteProps) {
   const html = layoutHtml(`
     <h1 style="font-size:22px;margin:0 0 16px;">Nabídka převodu správy</h1>
     <p>Dobrý den,</p>
-    <p><strong>${p.fromName}</strong> na vás chce převést správu coworkingu <strong>${p.coworkingName}</strong> na coworkings.cz.</p>
-    ${p.message ? `<p style="border-left:3px solid #1c1c1c;padding-left:16px;color:#5a5a5a;">${p.message}</p>` : ''}
+    <p><strong>${escapeHtml(p.fromName)}</strong> na vás chce převést správu coworkingu <strong>${escapeHtml(p.coworkingName)}</strong> na coworkings.cz.</p>
+    ${p.message ? `<p style="border-left:3px solid #1c1c1c;padding-left:16px;color:#5a5a5a;">${escapeHtml(p.message)}</p>` : ''}
     <p>Pro přijetí se přihlaste (nebo zaregistrujte) účtem s touto e-mailovou adresou a klikněte na tlačítko:</p>
     <p style="margin:24px 0;"><a href="${p.acceptUrl}" style="display:inline-block;padding:12px 24px;background:#1c1c1c;color:#fffdf8;text-decoration:none;font-weight:600;">Přijmout převod →</a></p>
     <p style="color:#5a5a5a;font-size:13px;">Odkaz platí ${p.expiresDays} dní. Pokud převod nečekáte, e-mail ignorujte.</p>
@@ -171,6 +181,35 @@ export function transferInvite(p: TransferInviteProps) {
 ${p.message ? `\nZpráva: ${p.message}\n` : ''}
 Přijmout převod: ${p.acceptUrl}
 Odkaz platí ${p.expiresDays} dní.`;
+  return { subject, html, text };
+}
+
+interface ClaimDecisionProps {
+  name: string | null;
+  coworkingName: string;
+  approved: boolean;
+  /** absolute URL — na /spravce/[slug] při schválení, na /spravce/coworkingy při zamítnutí */
+  actionUrl: string;
+}
+
+export function claimDecision(p: ClaimDecisionProps) {
+  const subject = p.approved
+    ? `Žádost o správu ${p.coworkingName} byla schválena 🎉`
+    : `Žádost o správu ${p.coworkingName} byla zamítnuta`;
+  const greeting = p.name ? `Dobrý den ${escapeHtml(p.name)},` : 'Dobrý den,';
+  const body = p.approved
+    ? `<p>Vaše žádost o správu coworkingu <strong>${escapeHtml(p.coworkingName)}</strong> byla schválena. Od teď můžete upravovat profil a používat COW.OS.</p>
+    <p style="margin:24px 0;"><a href="${p.actionUrl}" style="display:inline-block;padding:12px 24px;background:#1c1c1c;color:#fffdf8;text-decoration:none;font-weight:600;">Otevřít správu →</a></p>`
+    : `<p>Vaši žádost o správu coworkingu <strong>${escapeHtml(p.coworkingName)}</strong> jsme bohužel zamítli. Pokud si myslíte, že jde o omyl, odpovězte na tento e-mail a doložte vztah k prostoru.</p>
+    <p style="margin:24px 0;"><a href="${p.actionUrl}" style="display:inline-block;padding:12px 24px;background:#1c1c1c;color:#fffdf8;text-decoration:none;font-weight:600;">Zpět na přehled →</a></p>`;
+  const html = layoutHtml(`
+    <h1 style="font-size:22px;margin:0 0 16px;">${p.approved ? 'Žádost schválena' : 'Žádost zamítnuta'}</h1>
+    <p>${greeting}</p>
+    ${body}
+  `);
+  const text = p.approved
+    ? `Vaše žádost o správu coworkingu ${p.coworkingName} byla schválena.\nOtevřít správu: ${p.actionUrl}`
+    : `Vaši žádost o správu coworkingu ${p.coworkingName} jsme zamítli. Pokud jde o omyl, odpovězte na tento e-mail.\n${p.actionUrl}`;
   return { subject, html, text };
 }
 

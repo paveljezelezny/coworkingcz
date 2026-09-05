@@ -69,7 +69,9 @@ export default function GoogleMap({ markers, selectedId, onSelect }: GoogleMapPr
     }
 
     // v2 API: setOptions + importLibrary (Loader class was removed in v2)
-    setOptions({ apiKey, version: 'weekly' });
+    // APIOptions v2 používá klíče `key` a `v` — `apiKey`/`version` by se tiše
+    // zahodily a mapa by se načetla bez API klíče (InvalidKey v produkci).
+    setOptions({ key: apiKey, v: 'weekly' });
 
     importLibrary('maps').then(() => {
       if (!mapRef.current) return;

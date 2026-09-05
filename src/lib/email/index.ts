@@ -60,6 +60,13 @@ export async function sendTransferInviteEmail(args: SendArgs<Parameters<typeof t
   return logIfFailed(res, 'transfer-invite');
 }
 
+/** Výsledek schválení/zamítnutí claimu — posílá se žadateli z /api/admin/claims/[id]. */
+export async function sendClaimDecisionEmail(args: SendArgs<Parameters<typeof t.claimDecision>[0]>) {
+  const { subject, html, text } = t.claimDecision(args.props);
+  const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'claim-decision' });
+  return logIfFailed(res, 'claim-decision');
+}
+
 export async function sendWelcomeMemberEmail(args: SendArgs<Parameters<typeof t.welcomeMember>[0]>) {
   const { subject, html, text } = t.welcomeMember(args.props);
   const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'welcome-member' });

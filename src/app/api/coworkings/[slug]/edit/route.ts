@@ -30,6 +30,21 @@ async function resolveEdit(urlSlug: string) {
   return edit ?? null;
 }
 
+/**
+ * Přístup má: super_admin, edit.userId, NEBO uživatel s approved CoworkingClaim
+ * na tento coworkingSlug (zdroj pravdy vlastnictví — edit.userId mohl být
+ * dříve přepsán admin zásahem).
+ */
+async function canManage(edit: { userId: string; coworkingSlug: string }, session: { user: { id: string; role?: string } }) {
+  if (session.user.role === 'super_admin') return true;
+  if (edit.userId === session.user.id) return true;
+  const claim = await prisma.coworkingClaim.findFirst({
+    where: { coworkingSlug: edit.coworkingSlug, userId: session.user.id, status: 'approved' },
+    select: { id: true },
+  });
+  return !!claim;
+}
+
 // GET /api/coworkings/[slug]/edit — load edit data for owner
 export async function GET(req: NextRequest, { params }: RouteParams) {
   const session = await getServerSession(authOptions);
@@ -43,8 +58,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: 'Coworking nenalezen nebo není ve správě' }, { status: 404 });
   }
 
-  // Only owner or super_admin can access
-  if (edit.userId !== session.user.id && session.user.role !== 'super_admin') {
+  if (!(await canManage(edit, session))) {
     return NextResponse.json({ error: 'Přístup zamítnut' }, { status: 403 });
   }
 
@@ -73,7 +87,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Coworking nenalezen' }, { status: 404 });
     }
 
-    if (edit.userId !== session.user.id && session.user.role !== 'super_admin') {
+    if (!(await canManage(edit, session))) {
       return NextResponse.json({ error: 'Přístup zamítnut' }, { status: 403 });
     }
 
@@ -97,9 +111,12 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       if (key in body) sanitized[key] = body[key];
     }
 
+    // Merge přes existující data — kompletní náhrada by smazala klíče mimo
+    // allowed list (deleted/isActive/isVerified/isFeatured/location od adminů)
+    const prior = (edit.data as Record<string, any> | null) ?? {};
     const updated = await prisma.coworkingEdit.update({
       where: { coworkingSlug: edit.coworkingSlug },
-      data: { data: sanitized, publishedAt: new Date() },
+      data: { data: { ...prior, ...sanitized }, publishedAt: new Date() },
     });
 
     // Revalidate both original and custom slug public pages

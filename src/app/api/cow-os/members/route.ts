@@ -168,6 +168,12 @@ export async function POST(req: NextRequest) {
       nextRenewalDate.setDate(nextRenewalDate.getDate() + 30);
     }
 
+    // Link member to their own user account by email (not the owner's id); null if no account exists
+    const memberUser = await prisma.user.findUnique({
+      where: { email: String(email).trim().toLowerCase() },
+      select: { id: true },
+    });
+
     const id = randomUUID();
     const now = new Date();
 
@@ -178,7 +184,7 @@ export async function POST(req: NextRequest) {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
       id,
       auth.coworkingSlug,
-      auth.userId,
+      memberUser?.id ?? null,
       email,
       name,
       phone,

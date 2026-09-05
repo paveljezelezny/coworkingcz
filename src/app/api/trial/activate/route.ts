@@ -13,6 +13,20 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const plan: 'monthly' | 'yearly' = body.plan === 'yearly' ? 'yearly' : 'monthly';
 
+  // Trial jen jednou a jen bez existujícího členství — jakýkoli tier
+  // (placený, free i propadlý trial_*) aktivaci blokuje, jinak by šel
+  // trial obnovovat donekonečna a přepsal by i placené členství.
+  const existingProfile = await prisma.coworkerProfile.findUnique({
+    where: { userId },
+    select: { membershipTier: true },
+  });
+  if (existingProfile?.membershipTier) {
+    return NextResponse.json(
+      { error: 'Zkušební období už nejde aktivovat — na účtu už je (nebo bylo) členství.' },
+      { status: 409 }
+    );
+  }
+
   // 30-day trial end
   const trialEnd = new Date();
   trialEnd.setDate(trialEnd.getDate() + 30);

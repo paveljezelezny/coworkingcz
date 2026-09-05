@@ -262,21 +262,6 @@ export default function TariffsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Opravdu chcete smazat tento tarif? Tuto akci nelze vrátit.')) return;
-    try {
-      const res = await fetch(`/api/cow-os/plans?slug=${slug}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      if (!res.ok) throw new Error('Chyba');
-      await fetchPlans();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
   return (
     <div>
       {showModal && (
@@ -366,19 +351,15 @@ export default function TariffsPage() {
                     <Edit2 className="w-4 h-4" />
                     Upravit
                   </button>
-                  <button
-                    onClick={() => {
-                      if (plan.isActive) {
-                        handleDeactivate(plan.id);
-                      } else {
-                        handleDelete(plan.id);
-                      }
-                    }}
-                    className="flex-1 py-2 flex items-center justify-center gap-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors font-medium text-sm"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {plan.isActive ? 'Deaktivovat' : 'Smazat'}
-                  </button>
+                  {plan.isActive && (
+                    <button
+                      onClick={() => handleDeactivate(plan.id)}
+                      className="flex-1 py-2 flex items-center justify-center gap-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors font-medium text-sm"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Deaktivovat
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

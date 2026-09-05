@@ -141,7 +141,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
           <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 10 }}>
             {otherPhotos.map((p, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.id ?? i} src={p.url} alt={p.caption || cw.name} style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', border: `1px solid ${PD.rule}`, transform: `rotate(${(i % 2 === 0 ? -0.4 : 0.4)}deg)`, boxShadow: '2px 3px 0 rgba(0,0,0,0.07)' }} />
+              <img key={p.id ?? i} src={p.url} alt={p.caption || cw.name} loading="lazy" decoding="async" style={{ width: '100%', height: 130, objectFit: 'cover', display: 'block', border: `1px solid ${PD.rule}`, transform: `rotate(${(i % 2 === 0 ? -0.4 : 0.4)}deg)`, boxShadow: '2px 3px 0 rgba(0,0,0,0.07)' }} />
             ))}
           </div>
         </div>
@@ -240,6 +240,16 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
           </div>
         </div>
       )}
+
+      {/* Claim — decentní poznámka pro provozovatele */}
+      <div style={{ padding: '18px 24px', background: PD.paperLt, borderTop: `1px dashed ${PD.rule}`, display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }} className="md:!px-14">
+        <span style={{ fontFamily: PD_FONT_HAND, fontSize: 19, color: PD.inkSoft }}>
+          Provozuješ tento coworking?
+        </span>
+        <Link href={`/coworking/${cw.slug}/narokovat`} style={{ fontFamily: PD_FONT_MONO, fontSize: 12, letterSpacing: 0.5, color: PD.margin, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          převzít správu profilu →
+        </Link>
+      </div>
 
       {/* CTA bottom */}
       <div style={{ padding: '40px 24px', background: PD.ink, color: PD.paperLt, textAlign: 'center' }} className="md:!py-14">

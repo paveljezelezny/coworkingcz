@@ -1,11 +1,24 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { signIn, useSession } from 'next-auth/react';
+import { signIn, useSession, getSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { NotebookPaper, Washi, Stamp } from '@/components/paper-diary/primitives';
+
+// České hlášky pro ?error= kódy (NextAuth + vlastní flows: verify-email, transfer).
+// Pozn.: ?transfer=accepted je úspěšný stav, ne chyba — sem nepatří.
+const QUERY_ERROR_MESSAGES: Record<string, string> = {
+  'invalid-token': 'Neplatný ověřovací odkaz. Zkus se zaregistrovat znovu.',
+  'server-error': 'Neplatný ověřovací odkaz. Zkus se zaregistrovat znovu.',
+  'missing-token': 'V odkazu chybí ověřovací token. Použij celý odkaz z e-mailu.',
+  OAuthAccountNotLinked: 'Účet s tímto e-mailem existuje s heslem — přihlas se e-mailem a heslem.',
+  AccessDenied: 'Nemáš oprávnění pro tuto sekci.',
+  'transfer-expired': 'Odkaz na převod vypršel — požádej o nový.',
+  'transfer-cancelled': 'Převod byl zrušen. Pokud to je omyl, požádej o nový.',
+  'transfer-wrong-email': 'Převod je určený pro jiný e-mail. Přihlas se účtem, na který převod přišel.',
+};
 
 function PrihlaseniForm() {
   const router = useRouter();
@@ -22,6 +35,10 @@ function PrihlaseniForm() {
   const verified = searchParams.get('verified') === '1';
   const resetDone = searchParams.get('reset') === '1';
   const verifyError = searchParams.get('error');
+  const queryErrorMessage =
+    verifyError && verifyError !== 'token-expired'
+      ? QUERY_ERROR_MESSAGES[verifyError] ?? `Přihlášení se nepovedlo (kód: ${verifyError}). Zkus to znovu.`
+      : null;
 
   // Redirect if already logged in
   useEffect(() => {
@@ -55,6 +72,20 @@ function PrihlaseniForm() {
         setError('Nesprávný email nebo heslo.');
       }
     } else {
+      // Správce bez konkrétního callbackUrl patří na dashboard, ne na homepage.
+      // Session ze stavu useSession ještě není aktuální — čteme čerstvou.
+      if (callbackUrl === '/') {
+        try {
+          const fresh = await getSession();
+          const role = (fresh?.user as any)?.role;
+          if (role === 'coworking_admin' || role === 'super_admin') {
+            router.push('/spravce');
+            return;
+          }
+        } catch {
+          // fallback níž na callbackUrl
+        }
+      }
       router.push(callbackUrl);
     }
   };
@@ -116,10 +147,10 @@ function PrihlaseniForm() {
                   <span>Ověřovací odkaz vypršel. Zaregistruj se znovu nebo kontaktuj podporu.</span>
                 </div>
               )}
-              {(verifyError === 'invalid-token' || verifyError === 'server-error') && (
+              {queryErrorMessage && (
                 <div style={{ marginBottom: 16, padding: '10px 14px', background: '#f4d9d2', border: `1.5px solid ${PD.coral}`, color: '#7a2c1d', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <span>✕</span>
-                  <span>Neplatný ověřovací odkaz. Zkus se zaregistrovat znovu.</span>
+                  <span>{queryErrorMessage}</span>
                 </div>
               )}
 

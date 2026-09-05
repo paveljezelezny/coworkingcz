@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /spravce
+Disallow: /profil
 
-Sitemap: https://coworkings.cz/sitemap.xml
+Sitemap: https://www.coworkings.cz/sitemap.xml

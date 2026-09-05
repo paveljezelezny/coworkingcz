@@ -48,7 +48,8 @@ export async function GET(req: NextRequest) {
   }
 
   // Public — paginated, single JOIN query (no N+1)
-  const whereExtra = category ? `AND ml.category = '${category.replace(/'/g, "''")}'` : '';
+  const whereExtra = category ? `AND ml.category = $1` : '';
+  const queryArgs = category ? [category] : [];
 
   const [rows, countResult] = await Promise.all([
     prisma.$queryRawUnsafe<Record<string, unknown>[]>(`
@@ -72,13 +73,13 @@ export async function GET(req: NextRequest) {
         ${whereExtra}
       ORDER BY ml."createdAt" DESC
       LIMIT ${limit} OFFSET ${offset}
-    `),
+    `, ...queryArgs),
     prisma.$queryRawUnsafe<[{ count: bigint }]>(`
       SELECT COUNT(*) AS count
       FROM "MarketplaceListing" ml
       WHERE ml."isActive" = true
         ${whereExtra}
-    `),
+    `, ...queryArgs),
   ]);
 
   const total = Number(countResult[0]?.count ?? 0);

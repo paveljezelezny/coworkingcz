@@ -816,6 +816,19 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
                 <p className="text-xs text-gray-500">Zobrazuje se v Doporučených + vždy první ve filtrech</p>
               </div>
             </label>
+            <label className="flex items-center gap-3 cursor-pointer p-3 bg-red-50 rounded-lg border border-red-100">
+              <input
+                type="checkbox"
+                name="isActive"
+                checked={formData.isActive !== false}
+                onChange={handleCheckboxChange}
+                className="w-4 h-4 rounded border-gray-300 focus:ring-2 focus:ring-blue-500"
+              />
+              <div>
+                <span className="text-sm font-medium text-gray-900">Aktivní (odškrtni u trvale zavřeného)</span>
+                <p className="text-xs text-gray-500">Neaktivní coworking se nezobrazuje v katalogu ani na mapě</p>
+              </div>
+            </label>
           </div>
         </div>
 

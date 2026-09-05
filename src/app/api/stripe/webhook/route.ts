@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       // ── Invoice zaplacena (obnova po trialu nebo měsíčně/ročně) ───────────
       case 'invoice.payment_succeeded': {
         const invoice = event.data.object as Stripe.Invoice;
-        if (invoice.subscription) {
+        if (invoice.parent?.subscription_details?.subscription) {
           await handleInvoicePaid(invoice);
         }
         break;
@@ -169,8 +169,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     try {
       const sub = await stripe.subscriptions.retrieve(String(session.subscription));
       if (sub.trial_end) trialEnd = new Date(sub.trial_end * 1000);
-      if (sub.current_period_end) periodEnd = new Date(sub.current_period_end * 1000);
-      const price = sub.items.data[0]?.price;
+      // current_period_end je od API 2025+ na SubscriptionItem, ne na Subscription
+      const item = sub.items.data[0];
+      if (item?.current_period_end) periodEnd = new Date(item.current_period_end * 1000);
+      const price = item?.price;
       interval = price?.recurring?.interval ?? 'month';
     } catch (e) {
       console.warn('[stripe/webhook] Could not retrieve subscription:', e);
@@ -214,17 +216,26 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 }
 
 async function handleInvoicePaid(invoice: Stripe.Invoice) {
-  // invoice.period_end = přesný konec nového předplaceného období dle Stripe
-  const customerId = String(invoice.customer);
-  const periodEnd  = invoice.period_end ? new Date(invoice.period_end * 1000) : null;
-  if (!periodEnd) return;
+  // POZOR: invoice.period_end ukazuje na konec PŘEDCHOZÍHO období (viz doc v SDK)
+  // — konec nově předplaceného období je v period.end první line item
+  const customerId  = String(invoice.customer);
+  const periodEndTs = invoice.lines.data[0]?.period?.end;
+  if (!periodEndTs) {
+    console.error(`[stripe/webhook] Invoice ${invoice.id} has no line item period end — skipping renewal`);
+    return;
+  }
+  const periodEnd = new Date(periodEndTs * 1000);
 
-  // Zjistíme interval z položek faktury
+  // Interval z předplatného (invoice line items už price/recurring nenesou)
   let interval = 'month';
-  try {
-    const lines = (invoice as unknown as { lines?: { data?: Array<{ price?: { recurring?: { interval?: string } } }> } }).lines;
-    interval = lines?.data?.[0]?.price?.recurring?.interval ?? 'month';
-  } catch {}
+  const subRef = invoice.parent?.subscription_details?.subscription;
+  const subId  = typeof subRef === 'string' ? subRef : subRef?.id;
+  if (subId) {
+    try {
+      const sub = await stripe.subscriptions.retrieve(subId);
+      interval = sub.items.data[0]?.price?.recurring?.interval ?? 'month';
+    } catch {}
+  }
 
   try {
     // Najdeme uživatele přes stripeCustomerId (raw SQL — sloupec nemusí existovat)
@@ -268,8 +279,9 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 async function handleSubscriptionUpdated(sub: Stripe.Subscription) {
   // Pokud je cancel_at_period_end=true → nezrušíme hned, jen informujeme
   // Pokud se změnil interval nebo plán → aktualizujeme tier
-  const customerId = String(sub.customer);
-  const periodEnd  = sub.current_period_end ? new Date(sub.current_period_end * 1000) : null;
+  const customerId  = String(sub.customer);
+  const periodEndTs = sub.items.data[0]?.current_period_end;
+  const periodEnd   = periodEndTs ? new Date(periodEndTs * 1000) : null;
   if (!periodEnd) return;
 
   try {
@@ -297,9 +309,8 @@ async function handleSubscriptionUpdated(sub: Stripe.Subscription) {
 async function handleSubscriptionCancelled(sub: Stripe.Subscription) {
   const customerId = String(sub.customer);
   // Nastavíme konec na actual period_end (uživatel dočerpal co zaplatil)
-  const periodEnd = sub.current_period_end
-    ? new Date(sub.current_period_end * 1000)
-    : new Date();
+  const periodEndTs = sub.items.data[0]?.current_period_end;
+  const periodEnd   = periodEndTs ? new Date(periodEndTs * 1000) : new Date();
 
   try {
     await prisma.$executeRawUnsafe(

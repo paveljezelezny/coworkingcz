@@ -65,7 +65,7 @@ export async function GET() {
       id:                sub.id,
       status:            sub.status,
       cancelAtPeriodEnd: sub.cancel_at_period_end,
-      currentPeriodEnd:  sub.current_period_end,
+      currentPeriodEnd:  sub.items.data[0]?.current_period_end ?? null,
       trialEnd:          sub.trial_end,
       interval:          sub.items.data[0]?.price?.recurring?.interval ?? null,
     } : null;

@@ -3,6 +3,10 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { randomUUID } from 'crypto';
+import { sendClaimDecisionEmail } from '@/lib/email';
+import { coworkingsData } from '@/lib/data/coworkings';
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.coworkings.cz';
 
 function isSuperAdmin(session: any) {
   return session?.user?.role === 'super_admin';
@@ -43,12 +47,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return NextResponse.json({ error: 'Neplatná akce' }, { status: 400 });
   }
 
-  const claim = await prisma.coworkingClaim.findUnique({ where: { id: params.id } });
+  const claim = await prisma.coworkingClaim.findUnique({
+    where: { id: params.id },
+    include: { user: { select: { email: true, name: true } } },
+  });
   if (!claim) {
     return NextResponse.json({ error: 'Žádost nenalezena' }, { status: 404 });
   }
 
   const fromStatus = claim.status;
+  const coworkingName =
+    coworkingsData.find((cw) => cw.slug === claim.coworkingSlug)?.name ?? claim.coworkingSlug;
 
   // REJECT
   if (action === 'reject') {
@@ -57,6 +66,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       data: { status: 'rejected' },
     });
     await logAudit(claim.id, 'rejected', actorId ?? null, fromStatus, 'rejected', note);
+    if (claim.user?.email) {
+      await sendClaimDecisionEmail({
+        to: claim.user.email,
+        props: {
+          name: claim.user.name,
+          coworkingName,
+          approved: false,
+          actionUrl: `${APP_URL}/spravce/coworkingy`,
+        },
+      });
+    }
     return NextResponse.json({ success: true, status: 'rejected' });
   }
 
@@ -64,6 +84,25 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // ACCEPT_TRANSFER — pro transfer requesty (transfer_pending → approved + převod ownership)
   if (action === 'accept_transfer' && fromStatus !== 'transfer_pending') {
     return NextResponse.json({ error: 'Tato žádost není žádost o převod' }, { status: 400 });
+  }
+
+  // Běžný approve nesmí vytvořit druhého vlastníka — když už existuje approved
+  // claim jiného uživatele, musí jít o převod (accept_transfer).
+  if (action === 'approve') {
+    const existingOwner = await prisma.coworkingClaim.findFirst({
+      where: {
+        coworkingSlug: claim.coworkingSlug,
+        status: 'approved',
+        NOT: { userId: claim.userId },
+      },
+      select: { id: true },
+    });
+    if (existingOwner) {
+      return NextResponse.json(
+        { error: 'Coworking už má schváleného správce. Použijte převod vlastnictví (accept_transfer).' },
+        { status: 409 },
+      );
+    }
   }
 
   // Mark approved
@@ -124,6 +163,18 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     'approved',
     note,
   );
+
+  if (claim.user?.email) {
+    await sendClaimDecisionEmail({
+      to: claim.user.email,
+      props: {
+        name: claim.user.name,
+        coworkingName,
+        approved: true,
+        actionUrl: `${APP_URL}/spravce/${claim.coworkingSlug}`,
+      },
+    });
+  }
 
   return NextResponse.json({
     success: true,

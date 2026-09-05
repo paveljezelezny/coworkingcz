@@ -94,18 +94,7 @@ export async function POST(req: NextRequest) {
           newEndDate.setDate(newEndDate.getDate() + 30);
         }
         const newNextRenewalDate = new Date(newEndDate);
-
-        // Update member dates
         const now = new Date();
-        await prisma.$executeRawUnsafe(
-          `UPDATE "CowOsMember"
-           SET "endDate" = $1, "nextRenewalDate" = $2, "updatedAt" = $3
-           WHERE "id" = $4`,
-          newEndDate,
-          newNextRenewalDate,
-          now,
-          memberId
-        );
 
         // Generate invoice
         const invoiceItems = [
@@ -121,14 +110,8 @@ export async function POST(req: NextRequest) {
         const taxAmount = subtotal * taxRate;
         const total = subtotal + taxAmount;
 
-        // Generate invoice number
-        const nextInvoiceNumber = (billing.nextInvoiceNumber as number) + 1;
         const invoicePrefix = billing.invoicePrefix as string;
-        const invoiceNumber = `${invoicePrefix}-${String(nextInvoiceNumber).padStart(3, '0')}`;
-
-        // Generate variable symbol
         const year = new Date().getFullYear();
-        const variableSymbol = `${year}${String(nextInvoiceNumber).padStart(3, '0')}`;
 
         // Convert bank account to IBAN if needed
         let iban = billing.iban as string | null;
@@ -136,72 +119,98 @@ export async function POST(req: NextRequest) {
           iban = czechAccountToIban(billing.bankAccount as string) || '';
         }
 
-        // Generate SPAYD QR code
         const dueDate = new Date();
         dueDate.setDate(dueDate.getDate() + 14);
-        const spaydString = iban
-          ? generateSpayd({
-              iban,
-              amount: total,
-              currency: 'CZK',
-              variableSymbol,
-              message: invoiceNumber,
-              dueDate,
-              recipientName: (billing.companyName as string).substring(0, 35),
-            })
-          : '';
 
-        // Insert invoice
         const invoiceId = randomUUID();
         const issueDate = new Date();
 
-        await prisma.$executeRawUnsafe(
-          `INSERT INTO "CowOsInvoice"
-           ("id", "coworkingSlug", "memberId", "invoiceNumber", "issueDate", "dueDate",
-            "status", "subtotal", "taxRate", "taxAmount", "total", "currency", "items",
-            "supplierName", "supplierIco", "supplierDic", "supplierAddress",
-            "recipientName", "recipientIco", "recipientAddress",
-            "bankAccount", "iban", "variableSymbol", "qrPaymentCode", "notes", "createdAt")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
-          invoiceId,
-          coworkingSlug,
-          memberId,
-          invoiceNumber,
-          issueDate,
-          dueDate,
-          'issued',
-          subtotal,
-          taxRate,
-          taxAmount,
-          total,
-          'CZK',
-          JSON.stringify(invoiceItems),
-          billing.companyName,
-          billing.ico,
-          billing.dic,
-          billing.address,
-          member.name,
-          member.ico || null,
-          member.company || null,
-          billing.bankAccount || null,
-          iban || null,
-          variableSymbol,
-          spaydString || null,
-          `Auto-renewal invoice for ${planName}`,
-          now
-        );
+        // Atomicky v jedné transakci: claim čísla faktury → INSERT faktury → obnova člena.
+        // Člen se nesmí obnovit bez vystavené faktury (jinak tichá díra v příjmech).
+        const { invoiceNumber, variableSymbol } = await prisma.$transaction(async (tx) => {
+          // Claim invoice number atomically (UPDATE … RETURNING — no read-compute-write race)
+          const claimRows = await tx.$queryRawUnsafe<{ nextInvoiceNumber: number }[]>(
+            `UPDATE "CowOsBillingProfile"
+             SET "nextInvoiceNumber" = "nextInvoiceNumber" + 1
+             WHERE "coworkingSlug" = $1
+             RETURNING "nextInvoiceNumber"`,
+            coworkingSlug
+          );
+          if (claimRows.length === 0) {
+            throw new Error('Billing profile not found');
+          }
+          // RETURNING vrací už inkrementovanou hodnotu — číslo této faktury je o 1 nižší
+          const invoiceSeq = Number(claimRows[0].nextInvoiceNumber) - 1;
+          const invoiceNumber = `${invoicePrefix}-${String(invoiceSeq).padStart(3, '0')}`;
+          const variableSymbol = `${year}${String(invoiceSeq).padStart(3, '0')}`;
 
-        // Increment nextInvoiceNumber in billing profile
-        await prisma.$executeRawUnsafe(
-          `UPDATE "CowOsBillingProfile" SET "nextInvoiceNumber" = $1 WHERE "coworkingSlug" = $2`,
-          nextInvoiceNumber,
-          coworkingSlug
-        );
+          // Generate SPAYD QR code
+          const spaydString = iban
+            ? generateSpayd({
+                iban,
+                amount: total,
+                currency: 'CZK',
+                variableSymbol,
+                message: invoiceNumber,
+                dueDate,
+                recipientName: (billing.companyName as string).substring(0, 35),
+              })
+            : '';
+
+          await tx.$executeRawUnsafe(
+            `INSERT INTO "CowOsInvoice"
+             ("id", "coworkingSlug", "memberId", "invoiceNumber", "issueDate", "dueDate",
+              "status", "subtotal", "taxRate", "taxAmount", "total", "currency", "items",
+              "supplierName", "supplierIco", "supplierDic", "supplierAddress",
+              "recipientName", "recipientIco", "recipientAddress",
+              "bankAccount", "iban", "variableSymbol", "qrPaymentCode", "notes", "createdAt")
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
+            invoiceId,
+            coworkingSlug,
+            memberId,
+            invoiceNumber,
+            issueDate,
+            dueDate,
+            'issued',
+            subtotal,
+            taxRate,
+            taxAmount,
+            total,
+            'CZK',
+            JSON.stringify(invoiceItems),
+            billing.companyName,
+            billing.ico,
+            billing.dic,
+            billing.address,
+            member.name,
+            member.ico || null,
+            member.company || null,
+            billing.bankAccount || null,
+            iban || null,
+            variableSymbol,
+            spaydString || null,
+            `Auto-renewal invoice for ${planName}`,
+            now
+          );
+
+          // Update member dates — až po úspěšném INSERTu faktury
+          await tx.$executeRawUnsafe(
+            `UPDATE "CowOsMember"
+             SET "endDate" = $1, "nextRenewalDate" = $2, "updatedAt" = $3
+             WHERE "id" = $4`,
+            newEndDate,
+            newNextRenewalDate,
+            now,
+            memberId
+          );
+
+          return { invoiceNumber, variableSymbol };
+        });
 
         processed.push(memberId);
         invoicesGenerated.push(invoiceId);
 
-        // Notify member by email. Fire-and-forget — never block the cron loop.
+        // Notify member by email — až PO commitu transakce. Fire-and-forget — never block the cron loop.
         const memberEmail = member.email as string | undefined;
         const memberName = member.name as string | undefined;
         if (memberEmail) {
@@ -234,9 +243,24 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 2. Expire members whose membership ended and who don't auto-renew
+    let expired = 0;
+    try {
+      expired = await prisma.$executeRawUnsafe(
+        `UPDATE "CowOsMember"
+         SET "status" = 'expired', "updatedAt" = NOW()
+         WHERE "autoRenew" = false
+         AND "status" = 'active'
+         AND "endDate" < NOW()`
+      );
+    } catch (error) {
+      console.error('Cron expiration step error:', error);
+    }
+
     return NextResponse.json({
       processed: processed.length,
       invoicesGenerated: invoicesGenerated.length,
+      expired,
       errors,
     });
   } catch (error) {
