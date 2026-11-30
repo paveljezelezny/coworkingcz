@@ -52,6 +52,8 @@ export interface CoworkingSpace {
   shortDescription: string;
   city: string;
   region: string;
+  /** Země. Chybí u všech starších záznamů, a ty jsou české. Slovenské mají ceny v eurech. */
+  country?: 'CZ' | 'SK';
   address: string;
   zipCode: string;
   latitude: number | null;

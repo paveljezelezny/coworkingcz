@@ -8,6 +8,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AMENITY_LABELS } from '@/lib/types';
+import { type Country, type Currency, COUNTRY_LABEL, currencyOf, formatPrice } from '@/lib/country';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { NotebookPaper, Stamp, PhotoPlaceholder } from '@/components/paper-diary/primitives';
 
@@ -21,6 +22,8 @@ export interface CatalogItem {
   publicSlug: string;
   name: string;
   city: string;
+  /** Země; podle ní se katalog dělí na Česko a Slovensko a volí měna cen. */
+  country: Country;
   /** Ulice a číslo. Na kartě stojí před městem; prázdné se vynechá. */
   address?: string;
   /** V katalogu se jen prohledává, na stránkách měst se i vypisuje (detailed). */
@@ -42,6 +45,7 @@ export interface CatalogFilters {
   city: string;
   amenities: string[];
   dayMax: number;
+  country: Country;
 }
 
 const QUICK_CITIES = ['Vše', 'Praha', 'Brno', 'Ostrava', 'Plzeň', 'Olomouc', 'Liberec'];
@@ -56,6 +60,14 @@ const TONE_BY_CITY: Record<string, 'amber' | 'moss' | 'coral' | 'accent' | 'ink'
 const DAY_MAX = 1000;
 const MONTH_MAX = 15000;
 
+/** Rozsahy cenových sliderů podle měny. Eura se nepřepočítávají na koruny. */
+const LIMITS: Record<Currency, { dayMin: number; dayMax: number; dayStep: number; monthMin: number; monthMax: number; monthStep: number }> = {
+  CZK: { dayMin: 100, dayMax: DAY_MAX, dayStep: 50, monthMin: 2000, monthMax: MONTH_MAX, monthStep: 500 },
+  EUR: { dayMin: 5, dayMax: 50, dayStep: 1, monthMin: 50, monthMax: 600, monthStep: 10 },
+};
+
+const HEADLINE: Record<Country, string> = { CZ: 'Coworkingy v ČR', SK: 'Coworkingy na Slovensku' };
+
 function pluralize(n: number, one: string, few: string, many: string): string {
   if (n === 1) return one;
   if (n >= 2 && n <= 4) return few;
@@ -68,15 +80,18 @@ export function CatalogClient({ items, filters, children }: {
   /** Serverový obsah pod mřížkou (rozcestník měst a krajů). */
   children?: React.ReactNode;
 }) {
+  const [country, setCountry] = useState<Country>(filters.country);
+  const currency = currencyOf(country);
+  const lim = LIMITS[currency];
   const [searchQuery, setSearchQuery] = useState(filters.q);
   const [cityText, setCityText] = useState(filters.city);
   const [cityChip, setCityChip] = useState('Vše');
   const [dayMax, setDayMax] = useState(filters.dayMax);
-  const [monthMax, setMonthMax] = useState(MONTH_MAX);
+  const [monthMax, setMonthMax] = useState(LIMITS[currencyOf(filters.country)].monthMax);
   const [minCapacity, setMinCapacity] = useState(0);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(filters.amenities);
   // Když filtr přišel z odkazu (chipy na homepage), ať je panel hned otevřený
-  const [expanded, setExpanded] = useState(filters.amenities.length > 0 || filters.dayMax < DAY_MAX);
+  const [expanded, setExpanded] = useState(filters.amenities.length > 0 || (filters.country === 'CZ' && filters.dayMax < DAY_MAX));
   const [ownershipStatuses, setOwnershipStatuses] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -89,35 +104,54 @@ export function CatalogClient({ items, filters, children }: {
     return () => { mounted = false; };
   }, []);
 
+  const countryCounts = useMemo(() => {
+    const c: Record<Country, number> = { CZ: 0, SK: 0 };
+    items.forEach((cw) => { c[cw.country] += 1; });
+    return c;
+  }, [items]);
+  // Katalog je rozdělený podle země: české a slovenské prostory se nemíchají
+  // (jiná měna, jiná města). Přepínač se ukáže, jen když nějaké slovenské jsou.
+  const inCountry = useMemo(() => items.filter((cw) => cw.country === country), [items, country]);
+
   const cities = useMemo(() => {
     const counts: Record<string, number> = {};
-    items.forEach((cw) => { counts[cw.city] = (counts[cw.city] || 0) + 1; });
+    inCountry.forEach((cw) => { counts[cw.city] = (counts[cw.city] || 0) + 1; });
     return Object.entries(counts).map(([city, count]) => ({ city, count })).sort((a, b) => b.count - a.count);
-  }, [items]);
+  }, [inCountry]);
+
+  const quickCities = country === 'CZ'
+    ? QUICK_CITIES
+    : ['Vše', ...cities.slice(0, 6).map((c) => c.city)];
+
+  const switchCountry = (c: Country) => {
+    if (c === country) return;
+    setCountry(c); setCityChip('Vše'); setCityText('');
+    setDayMax(LIMITS[currencyOf(c)].dayMax); setMonthMax(LIMITS[currencyOf(c)].monthMax);
+  };
 
   const filtered = useMemo(() => {
-    let r = items;
+    let r = inCountry;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       r = r.filter((cw) => cw.name.toLowerCase().includes(q) || (cw.shortDescription || '').toLowerCase().includes(q) || cw.city.toLowerCase().includes(q));
     }
     const cityFilter = cityText.trim() || (cityChip !== 'Vše' ? cityChip : '');
     if (cityFilter) r = r.filter((cw) => cw.city.toLowerCase().includes(cityFilter.toLowerCase()));
-    if (dayMax < DAY_MAX) r = r.filter((cw) => !cw.fromDay || cw.fromDay <= dayMax);
-    if (monthMax < MONTH_MAX) r = r.filter((cw) => !cw.fromMonth || cw.fromMonth <= monthMax);
+    if (dayMax < lim.dayMax) r = r.filter((cw) => !cw.fromDay || cw.fromDay <= dayMax);
+    if (monthMax < lim.monthMax) r = r.filter((cw) => !cw.fromMonth || cw.fromMonth <= monthMax);
     if (minCapacity > 0) r = r.filter((cw) => !cw.capacity || cw.capacity >= minCapacity);
     if (selectedAmenities.length > 0) r = r.filter((cw) => selectedAmenities.every((a) => (cw.amenities || []).includes(a)));
     // featured first (kopie, ať se nemutuje pole z props)
     return [...r].sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-  }, [items, searchQuery, cityText, cityChip, dayMax, monthMax, minCapacity, selectedAmenities]);
+  }, [inCountry, searchQuery, cityText, cityChip, dayMax, monthMax, lim, minCapacity, selectedAmenities]);
 
   const toggleAmenity = (a: string) => setSelectedAmenities((prev) => prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]);
   const reset = () => {
     setSearchQuery(''); setCityText(''); setCityChip('Vše');
-    setDayMax(DAY_MAX); setMonthMax(MONTH_MAX); setMinCapacity(0); setSelectedAmenities([]);
+    setDayMax(lim.dayMax); setMonthMax(lim.monthMax); setMinCapacity(0); setSelectedAmenities([]);
   };
   const activeFilters = (searchQuery ? 1 : 0) + (cityText ? 1 : 0) + (cityChip !== 'Vše' ? 1 : 0) +
-    (dayMax < DAY_MAX ? 1 : 0) + (monthMax < MONTH_MAX ? 1 : 0) + (minCapacity > 0 ? 1 : 0) + selectedAmenities.length;
+    (dayMax < lim.dayMax ? 1 : 0) + (monthMax < lim.monthMax ? 1 : 0) + (minCapacity > 0 ? 1 : 0) + selectedAmenities.length;
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', background: PD.paper, fontFamily: PD_FONT_BODY }}>
@@ -130,10 +164,10 @@ export function CatalogClient({ items, filters, children }: {
                 šuplík I. ↘
               </div>
               <h1 className="text-[40px] md:text-[64px]" style={{ fontFamily: PD_FONT_DISPLAY, letterSpacing: '-0.025em', lineHeight: 0.95, fontWeight: 500, margin: 0, color: PD.ink }}>
-                Coworkingy v ČR
+                {HEADLINE[country]}
               </h1>
               <p style={{ fontSize: 14, color: PD.inkSoft, marginTop: 10, maxWidth: 500 }}>
-                {items.length} prostorů ve {cities.length} městech. Seřazeno dle doporučení redakce.
+                {inCountry.length} {pluralize(inCountry.length, 'prostor', 'prostory', 'prostorů')}, {cities.length} {pluralize(cities.length, 'město', 'města', 'měst')}. Seřazeno dle doporučení redakce.
               </p>
             </div>
             <div className="hidden md:block" style={{ fontFamily: PD_FONT_HAND, fontSize: 17, color: PD.inkMuted }}>
@@ -155,7 +189,7 @@ export function CatalogClient({ items, filters, children }: {
                 <div style={{ fontFamily: PD_FONT_MONO, fontSize: 10, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
                   Město / lokalita
                 </div>
-                <input value={cityText} onChange={(e) => { setCityText(e.target.value); setCityChip('Vše'); }} placeholder="Praha 3, Vinohrady, Brno…" style={{ width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16, outline: 'none', color: PD.ink }} />
+                <input value={cityText} onChange={(e) => { setCityText(e.target.value); setCityChip('Vše'); }} placeholder={country === 'SK' ? 'Bratislava, Košice, Žilina…' : 'Praha 3, Vinohrady, Brno…'} style={{ width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16, outline: 'none', color: PD.ink }} />
               </div>
               <button onClick={() => setExpanded(!expanded)} style={{ padding: '14px 22px', background: expanded ? PD.ink : 'transparent', color: expanded ? PD.paperWhite : PD.ink, border: 'none', fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 {expanded ? 'Skrýt filtr' : 'Více filtrů'}
@@ -168,10 +202,25 @@ export function CatalogClient({ items, filters, children }: {
               </button>
             </div>
 
+            {/* Země - jen když jsou v katalogu i slovenské prostory */}
+            {countryCounts.SK > 0 && (
+              <div role="group" aria-label="Země" style={{ display: 'flex', gap: 6, padding: '10px 16px 0', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontFamily: PD_FONT_HAND, fontSize: 18, color: PD.inkMuted, marginRight: 4 }}>země:</span>
+                {(['CZ', 'SK'] as Country[]).map((c) => {
+                  const active = country === c;
+                  return (
+                    <button key={c} type="button" aria-pressed={active} onClick={() => switchCountry(c)} style={{ padding: '5px 12px', fontSize: 13, fontWeight: 600, border: `1.5px solid ${PD.ink}`, background: active ? PD.ink : PD.paperWhite, color: active ? PD.paperWhite : PD.ink, fontFamily: 'inherit', cursor: 'pointer', borderRadius: 99 }}>
+                      {COUNTRY_LABEL[c]} <span style={{ fontFamily: PD_FONT_MONO, fontSize: 11, opacity: 0.75 }}>{countryCounts[c]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* City chips */}
             <div style={{ display: 'flex', gap: 6, padding: '10px 16px', flexWrap: 'wrap', alignItems: 'center', borderBottom: expanded ? `1px dashed ${PD.rule}` : 'none' }}>
               <span style={{ fontFamily: PD_FONT_HAND, fontSize: 18, color: PD.inkMuted, marginRight: 4 }}>rychle:</span>
-              {QUICK_CITIES.map((c) => {
+              {quickCities.map((c) => {
                 const active = cityChip === c && !cityText;
                 return (
                   <button key={c} onClick={() => { setCityChip(c); setCityText(''); }} style={{ padding: '4px 10px', fontSize: 12, border: `1.5px solid ${active ? PD.ink : PD.rule}`, background: active ? PD.ink : PD.paperWhite, color: active ? PD.paperWhite : PD.inkSoft, fontFamily: 'inherit', cursor: 'pointer', borderRadius: 99 }}>
@@ -188,16 +237,16 @@ export function CatalogClient({ items, filters, children }: {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
                       <span style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.2, color: PD.inkMuted, textTransform: 'uppercase' }}>Day pass</span>
-                      <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 16, fontWeight: 500 }}>{dayMax < DAY_MAX ? `do ${dayMax} Kč` : 'bez limitu'}</span>
+                      <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 16, fontWeight: 500 }}>{dayMax < lim.dayMax ? `do ${formatPrice(dayMax, currency)}` : 'bez limitu'}</span>
                     </div>
-                    <input type="range" min="100" max="1000" step="50" value={dayMax} onChange={(e) => setDayMax(+e.target.value)} style={{ width: '100%', accentColor: PD.margin }} />
+                    <input type="range" min={lim.dayMin} max={lim.dayMax} step={lim.dayStep} value={dayMax} onChange={(e) => setDayMax(+e.target.value)} style={{ width: '100%', accentColor: PD.margin }} />
                   </div>
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
                       <span style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.2, color: PD.inkMuted, textTransform: 'uppercase' }}>Měsíc</span>
-                      <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 16, fontWeight: 500 }}>{monthMax < MONTH_MAX ? `do ${monthMax.toLocaleString('cs')} Kč` : 'bez limitu'}</span>
+                      <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 16, fontWeight: 500 }}>{monthMax < lim.monthMax ? `do ${formatPrice(monthMax, currency)}` : 'bez limitu'}</span>
                     </div>
-                    <input type="range" min="2000" max="15000" step="500" value={monthMax} onChange={(e) => setMonthMax(+e.target.value)} style={{ width: '100%', accentColor: PD.margin }} />
+                    <input type="range" min={lim.monthMin} max={lim.monthMax} step={lim.monthStep} value={monthMax} onChange={(e) => setMonthMax(+e.target.value)} style={{ width: '100%', accentColor: PD.margin }} />
                   </div>
                   <div>
                     <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.2, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 6 }}>Kapacita (počet lidí)</div>
@@ -329,9 +378,9 @@ export function CatalogCard({ item, index, status, selectedAmenities = [], detai
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 8, borderTop: `1px dashed ${PD.ruleSoft}`, fontSize: 11, color: PD.inkMuted, gap: 4, flexWrap: 'wrap' }}>
           <span>
-            {item.fromHourly != null && <>od <b style={{ color: PD.ink, fontSize: 13 }}>{item.fromHourly}</b>/h</>}
-            {item.fromHourly == null && item.fromDay != null && <>den od <b style={{ color: PD.ink, fontSize: 13 }}>{item.fromDay} Kč</b></>}
-            {item.fromHourly == null && item.fromDay == null && item.fromMonth != null && <>měsíc od <b style={{ color: PD.ink, fontSize: 13 }}>{item.fromMonth} Kč</b></>}
+            {item.fromHourly != null && <>od <b style={{ color: PD.ink, fontSize: 13 }}>{formatPrice(item.fromHourly, currencyOf(item.country))}</b>/h</>}
+            {item.fromHourly == null && item.fromDay != null && <>den od <b style={{ color: PD.ink, fontSize: 13 }}>{formatPrice(item.fromDay, currencyOf(item.country))}</b></>}
+            {item.fromHourly == null && item.fromDay == null && item.fromMonth != null && <>měsíc od <b style={{ color: PD.ink, fontSize: 13 }}>{formatPrice(item.fromMonth, currencyOf(item.country))}</b></>}
             {item.fromHourly == null && item.fromDay == null && item.fromMonth == null && <>cena na vyžádání</>}
           </span>
           <span style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin }}>zobrazit →</span>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { CoworkingSpace } from '@/lib/types';
 import { getMarkerCoords } from '@/components/GoogleMap';
+import { countryOf, currencyOf, formatPrice } from '@/lib/country';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { Stamp, PhotoPlaceholder } from '@/components/paper-diary/primitives';
 
@@ -65,6 +66,7 @@ export default function MapaPage() {
         prices: cw.prices, capacity: cw.capacity,
         isVerified: cw.isVerified,
         photoUrl: cw.photos?.[0]?.url,
+        currency: currencyOf(countryOf(cw)),
       };
     })
     .filter((m): m is NonNullable<typeof m> => m !== null);
@@ -194,7 +196,7 @@ export default function MapaPage() {
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 11, color: PD.inkMuted, fontFamily: PD_FONT_MONO, marginBottom: 8 }}>
                       {cw.capacity && <span>👥 {cw.capacity} míst</span>}
                       {(cw as any).prices?.dayPass?.enabled && (cw as any).prices.dayPass.from && (
-                        <span>od {(cw as any).prices.dayPass.from} Kč/den</span>
+                        <span>od {formatPrice((cw as any).prices.dayPass.from, currencyOf(countryOf(cw)))}/den</span>
                       )}
                     </div>
                     <Link

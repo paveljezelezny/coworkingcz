@@ -11,6 +11,7 @@ import {
   latestUpdate, loadCatalog, locative, priceOf, priceStats,
 } from '@/lib/catalog';
 import { type Faq, breadcrumbJsonLd, faqJsonLd } from '@/lib/catalog-faq';
+import { countryOf } from '@/lib/country';
 import { OG_IMAGE, SITE_NAME, SITE_URL, formatDateCs, jsonLdHtml } from '@/lib/site';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { NotebookPaper } from '@/components/paper-diary/primitives';
@@ -23,7 +24,8 @@ const TITLE = 'Kolik stojí coworking v Česku: ceny day passu a členství';
 const PATH = '/coworkingy/ceny';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const entries = await loadCatalog();
+  // Jen české prostory: slovenské mají ceny v eurech a do korunových statistik nepatří.
+  const entries = (await loadCatalog()).filter((e) => countryOf(e.cw) === 'CZ');
   const priced = entries.filter((e) => hasPublishedPrice(e.cw)).length;
   const day = priceStats(entries).find((s) => s.key === 'dayPass');
   const description =
@@ -58,7 +60,8 @@ function cheapestBy(entries: CatalogEntry[], key: PriceKey, limit: number) {
 }
 
 export default async function CenyPage() {
-  const entries = await loadCatalog();
+  // Jen české prostory: slovenské mají ceny v eurech a do korunových statistik nepatří.
+  const entries = (await loadCatalog()).filter((e) => countryOf(e.cw) === 'CZ');
   const locations = getLocations(entries);
   const stats = priceStats(entries);
   const priced = entries.filter((e) => hasPublishedPrice(e.cw));
@@ -289,7 +292,7 @@ export default async function CenyPage() {
           </p>
 
           <FaqBlock title="Časté otázky o cenách coworkingu" faq={faq} />
-          <LocationLinks locations={locations} />
+          <LocationLinks locations={locations} country="CZ" />
         </article>
       </NotebookPaper>
     </div>

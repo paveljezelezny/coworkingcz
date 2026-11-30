@@ -12,6 +12,7 @@ import { coworkingsData } from '@/lib/data/coworkings';
 import { prisma } from '@/lib/prisma';
 import type { CoworkingSpace } from '@/lib/types';
 import { CATALOG_UPDATED, noLongDash } from '@/lib/site';
+import { type Country, countryOf } from '@/lib/country';
 
 export interface CatalogEntry {
   /** Interní slug ze statických dat (váže se na něj vlastnictví). */
@@ -104,6 +105,8 @@ export const LOCATION_MIN_COUNT = 3;
 
 export interface CatalogLocation {
   kind: 'city' | 'region';
+  /** Země lokality. Rozcestníky nemíchají česká a slovenská místa. */
+  country: Country;
   /** Název tak, jak je v datech: "Praha", "Moravskoslezský kraj". */
   name: string;
   slug: string;
@@ -155,6 +158,25 @@ const LOCATIVE: Record<string, string> = {
   'Karlovarský kraj': 'v Karlovarském kraji',
   'Královéhradecký kraj': 'v Královéhradeckém kraji',
   'Liberecký kraj': 'v Libereckém kraji',
+  // Slovensko: města ve slovenském tvaru, kraje v českém (Nitranský, Trenčínský)
+  Bratislava: 'v Bratislavě',
+  Košice: 'v Košicích',
+  Žilina: 'v Žilině',
+  'Banská Bystrica': 'v Banské Bystrici',
+  Nitra: 'v Nitře',
+  Prešov: 'v Prešově',
+  Trnava: 'v Trnavě',
+  Trenčín: 'v Trenčíně',
+  Martin: 'v Martině',
+  Poprad: 'v Popradu',
+  'Bratislavský kraj': 'v Bratislavském kraji',
+  'Trnavský kraj': 'v Trnavském kraji',
+  'Trenčínský kraj': 'v Trenčínském kraji',
+  'Nitranský kraj': 'v Nitranském kraji',
+  'Žilinský kraj': 'v Žilinském kraji',
+  'Banskobystrický kraj': 'v Banskobystrickém kraji',
+  'Prešovský kraj': 'v Prešovském kraji',
+  'Košický kraj': 'v Košickém kraji',
 };
 
 /** Nadpis stránky lokality: "Coworking Praha", "Coworkingy v Moravskoslezském kraji". */
@@ -175,9 +197,12 @@ export function locative(loc: Pick<CatalogLocation, 'kind' | 'name'>): string {
 export function getLocations(entries: CatalogEntry[]): CatalogLocation[] {
   const cities = new Map<string, number>();
   const regions = new Map<string, Map<string, number>>();
+  const countryOfPlace = new Map<string, Country>();
   for (const { cw } of entries) {
     const city = plainCity(cw.city);
     if (!city) continue;
+    countryOfPlace.set(city, countryOf(cw));
+    if (cw.region) countryOfPlace.set(cw.region.trim(), countryOf(cw));
     cities.set(city, (cities.get(city) ?? 0) + 1);
     const region = (cw.region || '').trim();
     if (!region) continue;
@@ -191,7 +216,7 @@ export function getLocations(entries: CatalogEntry[]): CatalogLocation[] {
   for (const [name, count] of Array.from(cities)) {
     const slug = slugifyLocation(name);
     citySlugs.add(slug);
-    out.push({ kind: 'city', name, slug, count, hasPage: count >= LOCATION_MIN_COUNT });
+    out.push({ kind: 'city', country: countryOfPlace.get(name) ?? 'CZ', name, slug, count, hasPage: count >= LOCATION_MIN_COUNT });
   }
   for (const [name, inRegion] of Array.from(regions)) {
     const count = Array.from(inRegion.values()).reduce((a, b) => a + b, 0);
@@ -199,6 +224,7 @@ export function getLocations(entries: CatalogEntry[]): CatalogLocation[] {
     const sameAsOneCity = inRegion.size === 1;
     out.push({
       kind: 'region',
+      country: countryOfPlace.get(name) ?? 'CZ',
       name,
       slug,
       count,

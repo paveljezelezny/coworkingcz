@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { coworkingsData } from '@/lib/data/coworkings';
 import { OPERATOR_OWNED_SLUGS } from '@/lib/operator';
+import { countryOf, currencyOf } from '@/lib/country';
 import { prisma } from '@/lib/prisma';
 import { AMENITY_LABELS } from '@/lib/types';
 import { cityHref, getLocations, loadCatalog, plainCity, type CatalogEntry } from '@/lib/catalog';
@@ -163,7 +164,7 @@ function buildLocalBusinessLd(merged: any, effectiveSlug: string): Record<string
     ld.sameAs = [merged.website.startsWith('http') ? merged.website : `https://${merged.website}`];
   }
 
-  const address: Record<string, string> = { '@type': 'PostalAddress', addressCountry: 'CZ' };
+  const address: Record<string, string> = { '@type': 'PostalAddress', addressCountry: countryOf(merged) };
   if (merged.address) address.streetAddress = merged.address;
   const locality = plainCity(merged.city);
   if (locality) address.addressLocality = locality;
@@ -226,7 +227,7 @@ function buildLocalBusinessLd(merged: any, effectiveSlug: string): Record<string
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
         minPrice: from,
-        priceCurrency: 'CZK',
+        priceCurrency: currencyOf(countryOf(merged)),
         unitCode,
       },
     }];
@@ -333,6 +334,7 @@ export default async function CoworkingDetailPage({ params }: CoworkingDetailPag
     openingHours: merged.openingHours ?? undefined,
     location: merged.location ?? undefined,
     operatorOwned: OPERATOR_OWNED_SLUGS.includes(resolved.internalSlug),
+    country: countryOf(merged),
   };
 
   const all = await loadCatalog();

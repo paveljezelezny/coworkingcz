@@ -52,7 +52,9 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
   const dayMaxRaw = Number(one(searchParams.dayMax));
   const dayMax = Number.isFinite(dayMaxRaw) && dayMaxRaw >= 100 && dayMaxRaw < DAY_MAX ? dayMaxRaw : DAY_MAX;
 
-  return { q: one(searchParams.q), city: one(searchParams.city), amenities, dayMax };
+  // ?zeme=sk otevře rovnou slovenskou část katalogu
+  const country = one(searchParams.zeme).toLowerCase() === 'sk' ? 'SK' : 'CZ';
+  return { q: one(searchParams.q), city: one(searchParams.city), amenities, dayMax, country };
 }
 
 interface CoworkingyPageProps {

@@ -69,7 +69,7 @@ const jsonLd = {
         '@type': 'ContactPoint',
         email: OPERATOR.email,
         contactType: 'customer support',
-        areaServed: 'CZ',
+        areaServed: ['CZ', 'SK'],
         availableLanguage: ['Czech'],
       },
     },

@@ -4,8 +4,15 @@
 
 import {
   type CatalogEntry, type CatalogLocation,
-  formatCzk, hasPublishedPrice, locative, nameList, pluralCoworking, priceOf, priceStats,
+  hasPublishedPrice, locative, nameList, pluralCoworking, priceOf, priceStats,
 } from '@/lib/catalog';
+import { currencyOfAll, formatPrice } from '@/lib/country';
+
+/** Formát ceny pro sadu záznamů: slovenské lokality mají eura, české koruny. */
+const moneyFor = (entries: CatalogEntry[]) => {
+  const currency = currencyOfAll(entries.map((e) => e.cw));
+  return (n: number) => formatPrice(n, currency);
+};
 import { formatDateCs } from '@/lib/site';
 
 export interface Faq {
@@ -25,25 +32,26 @@ export function priceSentence(entries: CatalogEntry[], where: string): string | 
   const priced = entries.filter((e) => hasPublishedPrice(e.cw));
   if (priced.length === 0) return null;
   const stats = priceStats(entries);
+  const fmt = moneyFor(entries);
   const parts: string[] = [];
   const day = stats.find((s) => s.key === 'dayPass');
   if (day) {
     parts.push(
       day.n === 1
-        ? `Jednodenní vstup (day pass) uvádí ${day.cheapest.cw.name} od ${formatCzk(day.min)}.`
-        : `Jednodenní vstup (day pass) začíná na ${formatCzk(day.min)} (${day.cheapest.cw.name}) a nejvyšší uváděná cena je ${formatCzk(day.max)}, vychází to z ${day.n} ceníků.`
+        ? `Jednodenní vstup (day pass) uvádí ${day.cheapest.cw.name} od ${fmt(day.min)}.`
+        : `Jednodenní vstup (day pass) začíná na ${fmt(day.min)} (${day.cheapest.cw.name}) a nejvyšší uváděná cena je ${fmt(day.max)}, vychází to z ${day.n} ceníků.`
     );
   }
   const month = stats.find((s) => s.key === 'openSpace');
   if (month) {
     parts.push(
       month.n === 1
-        ? `Měsíční členství v open space uvádí ${month.cheapest.cw.name} od ${formatCzk(month.min)}.`
-        : `Měsíční členství v open space začíná na ${formatCzk(month.min)} (${month.cheapest.cw.name}), nejvyšší uváděná cena je ${formatCzk(month.max)} (${month.n} ceníků).`
+        ? `Měsíční členství v open space uvádí ${month.cheapest.cw.name} od ${fmt(month.min)}.`
+        : `Měsíční členství v open space začíná na ${fmt(month.min)} (${month.cheapest.cw.name}), nejvyšší uváděná cena je ${fmt(month.max)} (${month.n} ceníků).`
     );
   }
   const fix = stats.find((s) => s.key === 'fixDesk');
-  if (fix) parts.push(`Vlastní stůl (fix desk) stojí od ${formatCzk(fix.min)} měsíčně (${fix.n === 1 ? fix.cheapest.cw.name : `${fix.n} ceníků`}).`);
+  if (fix) parts.push(`Vlastní stůl (fix desk) stojí od ${fmt(fix.min)} měsíčně (${fix.n === 1 ? fix.cheapest.cw.name : `${fix.n} ceníků`}).`);
   if (parts.length === 0) return null;
   const rest = entries.length - priced.length;
   return (
@@ -56,6 +64,7 @@ export function priceSentence(entries: CatalogEntry[], where: string): string | 
 
 export function locationFaq(loc: CatalogLocation, entries: CatalogEntry[], updated: string): Faq[] {
   const where = locative(loc);
+  const fmt = moneyFor(entries);
   const faq: Faq[] = [];
 
   faq.push({
@@ -74,7 +83,7 @@ export function locationFaq(loc: CatalogLocation, entries: CatalogEntry[], updat
       q: `Kde si ${where} koupit jednodenní vstup do coworkingu?`,
       a:
         `Cenu day passu ${where} uvádí ${dayPass.length} ${pluralCoworking(dayPass.length)}. Nejlevnější jsou: ` +
-        dayPass.slice(0, 5).map((e) => `${e.cw.name} (od ${formatCzk(priceOf(e.cw, 'dayPass')!)})`).join(', ') +
+        dayPass.slice(0, 5).map((e) => `${e.cw.name} (od ${fmt(priceOf(e.cw, 'dayPass')!)})`).join(', ') +
         '.',
     });
   }

@@ -170,7 +170,7 @@ export default async function LocationPage({ params }: Props) {
           </p>
 
           <FaqBlock title={`Časté otázky: coworking ${where}`} faq={faq} />
-          <LocationLinks locations={locations} currentSlug={loc.slug} />
+          <LocationLinks locations={locations} currentSlug={loc.slug} country={loc.country} />
         </div>
       </NotebookPaper>
     </div>

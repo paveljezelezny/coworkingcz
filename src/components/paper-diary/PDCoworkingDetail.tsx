@@ -10,11 +10,14 @@ import Link from 'next/link';
 import { AMENITY_LABELS } from '@/lib/types';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
 import { OPERATOR } from '@/lib/operator';
+import { currencyOf, formatPrice } from '@/lib/country';
 import { NotebookPaper, Washi, Stamp, PhotoPlaceholder } from './primitives';
 import { FreeDayBooking } from '@/components/free-day/FreeDayBooking';
 
 export interface PDDetailCoworking {
   name: string;
+  /** Země; slovenské prostory mají ceny v eurech. */
+  country?: 'CZ' | 'SK';
   slug: string;
   city: string;
   address?: string | null;
@@ -82,12 +85,13 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
   const mainPhoto = photos.find((p) => p.isPrimary) || photos[0];
   const otherPhotos = photos.filter((p) => p !== mainPhoto).slice(0, 4);
 
+  const money = (n: number) => formatPrice(n, currencyOf(cw.country === 'SK' ? 'SK' : 'CZ'));
   const priceRows: Array<{ l: string; v: string | null }> = [
-    { l: 'Hodina', v: cw.prices?.hourly?.from != null ? `${cw.prices.hourly.from} Kč` : null },
-    { l: 'Day pass', v: cw.prices?.dayPass?.from != null ? `${cw.prices.dayPass.from} Kč` : null },
-    { l: 'Open space', v: cw.prices?.openSpace?.from != null ? `${cw.prices.openSpace.from} Kč/měs` : null },
-    { l: 'Fix desk', v: cw.prices?.fixDesk?.from != null ? `${cw.prices.fixDesk.from} Kč/měs` : null },
-    { l: 'Kancelář', v: cw.prices?.office?.from != null ? `${cw.prices.office.from} Kč/měs` : null },
+    { l: 'Hodina', v: cw.prices?.hourly?.from != null ? money(cw.prices.hourly.from) : null },
+    { l: 'Day pass', v: cw.prices?.dayPass?.from != null ? money(cw.prices.dayPass.from) : null },
+    { l: 'Open space', v: cw.prices?.openSpace?.from != null ? `${money(cw.prices.openSpace.from)}/měs` : null },
+    { l: 'Fix desk', v: cw.prices?.fixDesk?.from != null ? `${money(cw.prices.fixDesk.from)}/měs` : null },
+    { l: 'Kancelář', v: cw.prices?.office?.from != null ? `${money(cw.prices.office.from)}/měs` : null },
   ].filter((p) => p.v);
 
   const websiteUrl = cw.website?.startsWith('http') ? cw.website : (cw.website ? `https://${cw.website}` : null);
@@ -321,7 +325,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
                       {t.description && <p style={{ fontSize: 13, lineHeight: 1.5, color: PD.inkSoft, margin: '2px 0 0' }}>{t.description}</p>}
                     </div>
                     <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 17, fontWeight: 500, color: PD.ink, whiteSpace: 'nowrap' }}>
-                      {t.price != null ? `${new Intl.NumberFormat('cs-CZ').format(t.price)} Kč ${PERIOD_LABEL[t.period] ?? ''}` : 'na vyžádání'}
+                      {t.price != null ? `${money(t.price)} ${PERIOD_LABEL[t.period] ?? ''}` : 'na vyžádání'}
                     </div>
                   </div>
                 ))}

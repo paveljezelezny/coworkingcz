@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { SITE_NAME, joinFreeNote } from '@/lib/site';
 import { LOCATION_MIN_COUNT, slugifyLocation } from '@/lib/catalog';
+import { countryOf } from '@/lib/country';
 import {
   getFeaturedCoworkings,
   coworkingsData,
@@ -13,7 +14,8 @@ import { listingKindFromCategory, ageLabelFromDate } from '@/components/paper-di
 export const revalidate = 60;
 
 // Počty v popisu jsou ze statických dat katalogu (aktivní prostory), ne odhad.
-const ACTIVE = coworkingsData.filter((cw) => cw.isActive !== false);
+// Homepage je česká: počty i výběr jen z českých prostor, slovenské jsou v katalogu pod přepínačem.
+const ACTIVE = coworkingsData.filter((cw) => cw.isActive !== false && countryOf(cw) === 'CZ');
 const HOME_DESCRIPTION =
   `Katalog ${ACTIVE.length} coworkingů v ${new Set(ACTIVE.map((cw) => cw.city)).size} městech České republiky. ` +
   'Adresy, vybavení, kontakty a ceníky na jednom místě: Praha, Brno, Ostrava, Olomouc, Plzeň a další.';
@@ -194,8 +196,8 @@ export default async function Home() {
     return !o || (!o.deleted && o.isActive !== false);
   };
 
-  const visibleCoworkings = coworkingsData.filter((cw) => isVisible(cw.slug));
-  const featuredRaw = getFeaturedCoworkings().filter((cw) => isVisible(cw.slug)).slice(0, 6);
+  const visibleCoworkings = coworkingsData.filter((cw) => isVisible(cw.slug) && countryOf(cw) === 'CZ');
+  const featuredRaw = getFeaturedCoworkings().filter((cw) => isVisible(cw.slug) && countryOf(cw) === 'CZ').slice(0, 6);
 
   // Jako getCitiesWithCount, ale jen z viditelných coworkingů
   const cityCount: Record<string, number> = {};

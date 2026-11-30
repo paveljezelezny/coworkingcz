@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
+import { type Currency, formatPrice } from '@/lib/country';
 
 interface MarkerData {
   id: string;
@@ -18,6 +19,8 @@ interface MarkerData {
   capacity?: number | null;
   isVerified?: boolean;
   photoUrl?: string;
+  /** Měna cen v bublině; slovenské prostory mají eura. */
+  currency?: Currency;
 }
 
 interface GoogleMapProps {
@@ -241,8 +244,8 @@ export default function GoogleMap({ markers, selectedId, onSelect }: GoogleMapPr
     root.appendChild(addressEl);
 
     const priceRow = [
-      m.prices?.dayPass?.enabled && m.prices.dayPass.from ? `od ${m.prices.dayPass.from} Kč/den` : null,
-      m.prices?.openSpace?.enabled && m.prices.openSpace.from ? `od ${m.prices.openSpace.from} Kč/měs` : null,
+      m.prices?.dayPass?.enabled && m.prices.dayPass.from ? `od ${formatPrice(m.prices.dayPass.from, m.currency ?? 'CZK')}/den` : null,
+      m.prices?.openSpace?.enabled && m.prices.openSpace.from ? `od ${formatPrice(m.prices.openSpace.from, m.currency ?? 'CZK')}/měs` : null,
     ].filter(Boolean).join(' \u00a0·\u00a0 ');
     if (priceRow) {
       const priceEl = document.createElement('div');
