@@ -20,6 +20,7 @@ interface Data {
   entitlementMessage: string | null;
   limits: { perMonth: number; perCoworkingQuarter: number; perCoworkingYear: number };
   remainingThisMonth: number;
+  promo: { until: string; remaining: number } | null;
   remainingNextMonth: number;
   visits: Visit[];
 }
@@ -65,7 +66,13 @@ export function MyFreeDays() {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5" id="dny-zdarma">
       <h3 className="font-bold text-gray-900 mb-1">Dny zdarma</h3>
-      {data.entitled ? (
+      {data.promo ? (
+        <p className="text-sm text-gray-600 mb-3">
+          Do {label(data.promo.until)} máte jeden den zdarma i bez placeného členství.{' '}
+          {data.promo.remaining > 0 ? <strong>Zatím je volný.</strong> : <strong>Už ho máte rezervovaný nebo využitý.</strong>}{' '}
+          S členstvím až {data.limits.perMonth} dny měsíčně. <Link href="/ceniky" className="text-blue-600 hover:underline">Členství</Link>
+        </p>
+      ) : data.entitled ? (
         <p className="text-sm text-gray-600 mb-3">
           Tento měsíc vám zbývá <strong>{data.remainingThisMonth} z {data.limits.perMonth}</strong>, příští měsíc {data.remainingNextMonth}.
           V jednom coworku jednou za čtvrtletí, nejvýš {data.limits.perCoworkingYear}x za rok.

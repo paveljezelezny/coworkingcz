@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
-  COUNTED_STATUSES, FREE_DAY_LIMITS, addDays, dateToDay, dayToDate, evaluateBooking, periodOf, pragueDay, remainingInMonth,
+  COUNTED_STATUSES, FREE_DAY_LIMITS, FREE_DAY_PROMO_DAYS, addDays, promoUsed, dateToDay, dayToDate, evaluateBooking, periodOf, pragueDay, remainingInMonth,
 } from '@/lib/free-day/core';
 import { entitlementFor, errorResponse, getSessionUser, memberContext, resolveCoworking } from '@/lib/free-day/server';
 
@@ -35,12 +35,17 @@ export async function GET(req: NextRequest) {
     const ctx = user ? await memberContext(user.id, user.role) : null;
     const mineRows = ctx?.profileId
       ? await prisma.freeVisit.findMany({
-          where: { profileId: ctx.profileId, visitDate: { gte: dayToDate(`${periodOf(today).year}-01-01`) } },
+          where: { profileId: ctx.profileId, visitDate: { gte: dayToDate(`${periodOf(today).year - 1}-01-01`) } },
           select: { id: true, coworkingSlug: true, visitDate: true, status: true, code: true },
           orderBy: { visitDate: 'asc' },
         })
       : [];
     const mine = mineRows.map((r) => ({ coworkingSlug: r.coworkingSlug, day: dateToDay(r.visitDate), status: r.status }));
+
+    const entToday = user ? entitlementFor(ctx, today) : null;
+    const promo = entToday?.ok && entToday.kind === 'promo' && entToday.promoUntil
+      ? { until: entToday.promoUntil, remaining: Math.max(0, FREE_DAY_PROMO_DAYS - promoUsed(mine, entToday.promoUntil)) }
+      : null;
 
     const days = [];
     for (let d = today; d <= last; d = addDays(d, 1)) {
@@ -63,7 +68,10 @@ export async function GET(req: NextRequest) {
       capacity: setting.dailyCapacity,
       loggedIn: !!user,
       limits: { perMonth: FREE_DAY_LIMITS.perMonth, perCoworkingQuarter: FREE_DAY_LIMITS.perCoworkingQuarter, perCoworkingYear: FREE_DAY_LIMITS.perCoworkingYear },
-      remainingThisMonth: user ? remainingInMonth(mine, today) : null,
+      remainingThisMonth: user && !promo ? remainingInMonth(mine, today) : null,
+      // Neplatící coworker v období zdarma: jeden den celkem
+      promo,
+      horizonDays: FREE_DAY_LIMITS.horizonDays,
       days,
       // Moje nadcházející rezervace v tomto coworku (kvůli kódu a zrušení přímo z detailu)
       myHere: mineRows

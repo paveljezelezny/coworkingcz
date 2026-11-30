@@ -97,7 +97,8 @@ export function FreeDayManager({ slug }: { slug: string }) {
         <p>
           Členové COWORKINGS.cz si u vás můžou zarezervovat den zdarma. Pravidla hlídá systém: člen nejvýš
           3 dny zdarma měsíčně napříč všemi coworky, u vás nejvýš jednou za čtvrtletí a 3x za rok,
-          a jen s platným členstvím.
+          a jen s platným členstvím. Do 2. 2. 2027 má každý registrovaný coworker jeden den zdarma
+          i bez placeného členství. Rezervovat jde nejvýš 14 dní dopředu.
         </p>
         <p>Člen na recepci ukáže kód rezervace, vy ho zadáte níž a tím potvrdíte příchod.</p>
       </div>
@@ -164,7 +165,7 @@ export function FreeDayManager({ slug }: { slug: string }) {
       {/* Rezervace po dnech */}
       <div className="border-t border-gray-100 pt-5">
         <div className="flex justify-between items-center mb-3 gap-2 flex-wrap">
-          <h3 className="text-sm font-bold text-gray-900">Rezervace (14 dní zpět, 30 dopředu)</h3>
+          <h3 className="text-sm font-bold text-gray-900">Rezervace (14 dní zpět, 14 dopředu)</h3>
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> zobrazit zrušené
           </label>

@@ -14,7 +14,7 @@ import {
   sendFreeDayCancelledEmail,
   sendFreeDayCoworkingNoticeEmail,
 } from '@/lib/email';
-import { checkEntitlement, formatDayCz, isValidDay, tierActiveAt, FreeDayError, type Check } from './core';
+import { checkEntitlement, formatDayCz, isValidDay, tierActiveAt, FreeDayError, FREE_DAY_PROMO_UNTIL_DEFAULT, type Check } from './core';
 
 export interface SessionUser {
   id: string;
@@ -36,13 +36,15 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 }
 
 /**
- * Volitelné období, kdy má den zdarma každý přihlášený uživatel
- * (např. FREE_DAY_OPEN_UNTIL=2027-02-02). Bez proměnné platí jen pro placené
- * členy, jak zní pravidlo z 30. 11. 2026.
+ * Konec období zdarma (včetně). Výchozí FREE_DAY_PROMO_UNTIL_DEFAULT (2. 2. 2027),
+ * takže funguje bez nastavování. Env FREE_DAY_OPEN_UNTIL=YYYY-MM-DD ho posune,
+ * FREE_DAY_OPEN_UNTIL=off vypne.
  */
 export function openUntil(): string | null {
   const v = process.env.FREE_DAY_OPEN_UNTIL?.trim();
-  return v && isValidDay(v) ? v : null;
+  if (v === 'off') return null;
+  if (v && isValidDay(v)) return v;
+  return FREE_DAY_PROMO_UNTIL_DEFAULT;
 }
 
 export interface CoworkingRef {

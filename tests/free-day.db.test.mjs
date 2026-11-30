@@ -25,8 +25,10 @@ async function reset() {
 async function setting(slug, dailyCapacity, enabled = true) {
   await db.freeDaySetting.upsert({ where: { coworkingSlug: slug }, update: { enabled, dailyCapacity }, create: { coworkingSlug: slug, enabled, dailyCapacity } });
 }
+// Rezervuje se vždy 2 dny předem (okno je 14 dní), 10:00 pražského času.
+const nowFor = (day) => new Date(new Date(`${day}T09:00:00Z`).getTime() - 2 * 86400000);
 const book = (profileId, coworkingSlug, day, entitlement = OK) =>
-  bookFreeDay(db, { profileId, coworkingSlug, day, now: NOW, entitlement });
+  bookFreeDay(db, { profileId, coworkingSlug, day, now: nowFor(day), entitlement });
 async function settle(promises) {
   const r = await Promise.allSettled(promises);
   const ok = r.filter((x) => x.status === 'fulfilled').length;
@@ -148,4 +150,21 @@ test('pojistka v DB: částečný unikátní index nepustí druhý den ve stejn�
   await mk('ix1aaaa', '2027-03-02', 'cancelled');
   await mk('ix2aaaa', '2027-03-03');
   await assert.rejects(mk('ix3aaaa', '2027-03-04'), (e) => e.code === 'P2002');
+});
+
+test('období zdarma pod souběhem: neplatící 4 coworky naráz → projde jen 1, zrušení nárok vrátí', { skip }, async () => {
+  await reset();
+  const PROMO = { ok: true, kind: 'promo', promoUntil: '2027-03-31' };
+  for (const s of ['cw-a', 'cw-b', 'cw-c', 'cw-d']) await setting(s, 5);
+  const { ok, reasons } = await settle([
+    book(profiles[9], 'cw-a', '2027-03-10', PROMO),
+    book(profiles[9], 'cw-b', '2027-03-11', PROMO),
+    book(profiles[9], 'cw-c', '2027-03-12', PROMO),
+    book(profiles[9], 'cw-d', '2027-03-13', PROMO),
+  ]);
+  assert.equal(ok, 1);
+  assert.ok(reasons.every((r) => r === 'promo_used'), reasons.join(','));
+  const v = await db.freeVisit.findFirst({ where: { profileId: profiles[9] } });
+  await cancelFreeDay(db, { visitId: v.id, profileId: profiles[9], actorId: 'x', isSuperAdmin: false, now: NOW });
+  await book(profiles[9], 'cw-d', '2027-03-14', PROMO);
 });

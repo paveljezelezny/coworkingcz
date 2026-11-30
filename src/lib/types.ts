@@ -246,8 +246,6 @@ export const COWORKER_MEMBERSHIP = {
   monthlyPrice: 99,
   yearlyPrice: 590,
   yearlyMonthlyPrice: Math.round(590 / 12), // 49 Kč/měs
-  teamYearlyPrice: 1590,        // tým až 5 lidí
-  teamMaxMembers: 5,
   freeVisitsPerMonth: 3, // dny zdarma, pravidla v src/lib/free-day/core.ts (FREE_DAY_LIMITS)
   yearlyMonthlySaving: Math.round(99 * 12 - 590), // 598 Kč
 };

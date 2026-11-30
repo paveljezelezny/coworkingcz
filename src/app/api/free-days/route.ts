@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { coworkingsData } from '@/lib/data/coworkings';
 import {
-  FREE_DAY_LIMITS, STATUS_LABEL, addDays, bookFreeDay, dateToDay, dayToDate, isValidDay, periodOf, pragueDay, remainingInMonth,
+  FREE_DAY_LIMITS, FREE_DAY_PROMO_DAYS, STATUS_LABEL, addDays, bookFreeDay, promoUsed, dateToDay, dayToDate, isValidDay, periodOf, pragueDay, remainingInMonth,
   type FreeVisitStatus,
 } from '@/lib/free-day/core';
 import {
@@ -28,9 +28,14 @@ export async function GET() {
     const mine = rows.map((r) => ({ coworkingSlug: r.coworkingSlug, day: dateToDay(r.visitDate), status: r.status }));
     const nextMonth = addDays(`${today.slice(0, 7)}-01`, 32).slice(0, 7) + '-01';
     const ent = entitlementFor(ctx, today);
+    const promo = ent.ok && ent.kind === 'promo' && ent.promoUntil
+      ? { until: ent.promoUntil, remaining: Math.max(0, FREE_DAY_PROMO_DAYS - promoUsed(mine, ent.promoUntil)) }
+      : null;
     return NextResponse.json({
       entitled: ent.ok,
       entitlementMessage: ent.ok ? null : ent.message,
+      promo,
+      horizonDays: FREE_DAY_LIMITS.horizonDays,
       limits: { perMonth: FREE_DAY_LIMITS.perMonth, perCoworkingQuarter: FREE_DAY_LIMITS.perCoworkingQuarter, perCoworkingYear: FREE_DAY_LIMITS.perCoworkingYear },
       remainingThisMonth: remainingInMonth(mine, today),
       remainingNextMonth: remainingInMonth(mine, nextMonth),

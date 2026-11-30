@@ -14,6 +14,8 @@ interface Availability {
   capacity?: number;
   loggedIn?: boolean;
   remainingThisMonth?: number | null;
+  promo?: { until: string; remaining: number } | null;
+  horizonDays?: number;
   days?: Day[];
   myHere?: Array<{ id: string; date: string; code: string }>;
 }
@@ -23,7 +25,7 @@ const dayLabel = (d: string) => `${+d.slice(8, 10)}. ${+d.slice(5, 7)}. ${d.slic
 const weekday = (d: string) => WEEKDAY[new Date(`${d}T12:00:00Z`).getUTCDay()];
 
 // Důvody, které platí pro všechny dny stejně: ukážeme je jednou nahoře.
-const GLOBAL_REASONS = new Set(['not_logged_in', 'not_member']);
+const GLOBAL_REASONS = new Set(['not_logged_in', 'not_member', 'promo_used']);
 
 export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?: string }) {
   const [data, setData] = useState<Availability | null>(null);
@@ -48,7 +50,12 @@ export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?
   if (!data?.enabled) return null;
 
   const days = data.days ?? [];
-  const globalBlock = days.find((d) => d.reason && GLOBAL_REASONS.has(d.reason));
+  // Celoplošný důvod jen tehdy, když platí pro všechny dny (např. na přelomu
+  // období zdarma můžou být dřívější dny volné a pozdější ne).
+  const globalBlock = days.length > 0 && days.every((d) => d.reason && GLOBAL_REASONS.has(d.reason))
+    ? days.find((d) => d.reason !== 'not_logged_in') ?? days[0]
+    : undefined;
+  const horizon = data.horizonDays ?? 14;
   const sel = days.find((d) => d.date === selected) ?? null;
   const allBlocked = days.length > 0 && days.every((d) => !d.ok);
   // Nejčastější důvody, proč nejde žádný den (nejvýš tři různé hlášky)
@@ -106,6 +113,7 @@ export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?
       <p style={{ fontSize: 15, lineHeight: 1.6, color: PD.inkSoft, margin: '0 0 14px', maxWidth: 720 }}>
         Tenhle coworking je zapojený do členství COWORKINGS.cz. Členové tu mají den zdarma:
         až 3 dny měsíčně v zapojených coworcích, v jednom coworku jednou za čtvrtletí.
+        Do 2. 2. 2027 má každý registrovaný coworker jeden den zdarma i bez placeného členství.
       </p>
 
       {(data.myHere ?? []).map((m) => (
@@ -131,7 +139,7 @@ export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?
           <Link href={loginHref} style={btnPrimary}>Den zdarma</Link>
           <span style={{ fontSize: 13, color: PD.inkMuted }}>Pro rezervaci se přihlaste.</span>
         </div>
-      ) : globalBlock?.reason === 'not_member' ? (
+      ) : globalBlock ? (
         <div style={{ border: `1.5px dashed ${PD.rule}`, background: PD.paperWhite, padding: '10px 14px', maxWidth: 720 }}>
           <span style={{ fontSize: 14, color: PD.inkSoft }}>{globalBlock.message} </span>
           <Link href="/ceniky" style={{ fontSize: 14, color: PD.accent, textDecoration: 'underline' }}>Jak funguje členství</Link>
@@ -139,7 +147,13 @@ export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?
       ) : !open ? (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" onClick={() => setOpen(true)} style={btnPrimary}>Den zdarma</button>
-          {typeof data.remainingThisMonth === 'number' && (
+          {data.promo ? (
+            <span style={{ fontSize: 13, color: PD.inkMuted }}>
+              {data.promo.remaining > 0
+                ? `Do ${dayLabel(data.promo.until)} máte jeden den zdarma i bez placeného členství.`
+                : `Svůj jeden den zdarma do ${dayLabel(data.promo.until)} už máte rezervovaný nebo využitý.`}
+            </span>
+          ) : typeof data.remainingThisMonth === 'number' && (
             <span style={{ fontSize: 13, color: PD.inkMuted }}>
               Tento měsíc vám zbývá {data.remainingThisMonth} z 3 dnů zdarma.
             </span>
@@ -149,14 +163,14 @@ export function FreeDayBooking({ slug, publicSlug }: { slug: string; publicSlug?
         <div>
           {allBlocked && (
             <div role="status" style={{ border: `1.5px dashed ${PD.coral}`, background: PD.paperWhite, padding: '10px 14px', marginBottom: 12, maxWidth: 720, fontSize: 14, color: PD.inkSoft }}>
-              V příštích 30 dnech tu teď den zdarma vzít nejde:
+              V příštích {horizon} dnech tu teď den zdarma vzít nejde:
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 {blockedReasons.map((m) => <li key={m}>{m}</li>)}
               </ul>
             </div>
           )}
           <div style={{ fontSize: 13, color: PD.inkMuted, marginBottom: 8 }}>
-            Vyberte den (nejvýš 30 dní dopředu). Číslo ukazuje volná místa.
+            Vyberte den (nejvýš {horizon} dní dopředu). Číslo ukazuje volná místa.
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 6, maxWidth: 820 }}>
             {days.map((d) => {

@@ -29,7 +29,7 @@ export const FREE_DAY_LIMITS = {
   /** V jednom coworku za kalendářní rok. */
   perCoworkingYear: 3,
   /** Jak daleko dopředu jde rezervovat (dnes + N dní). */
-  horizonDays: 30,
+  horizonDays: 14,
   /** Kolik dní po návštěvě může recepce ještě potvrdit příchod. */
   lateCheckInDays: 3,
   /** Strop denní kapacity, kterou může správce nastavit. */
@@ -37,6 +37,15 @@ export const FREE_DAY_LIMITS = {
 } as const;
 
 export const FREE_DAY_TZ = 'Europe/Prague';
+
+/**
+ * Období zdarma (Pavel, 30. 11. 2026): do tohoto dne včetně má každý přihlášený
+ * coworker bez placeného členství jediný den zdarma celkem. Platící člen má plná
+ * pravidla. Přepsat jde env FREE_DAY_OPEN_UNTIL (YYYY-MM-DD, nebo "off").
+ */
+export const FREE_DAY_PROMO_UNTIL_DEFAULT = '2027-02-02';
+/** Kolik dní zdarma má neplatící coworker za celé období zdarma. */
+export const FREE_DAY_PROMO_DAYS = 1;
 
 export type FreeVisitStatus = 'booked' | 'checked_in' | 'cancelled' | 'no_show';
 
@@ -62,6 +71,7 @@ export type FreeDayReason =
   | 'month_limit'
   | 'quarter_limit'
   | 'year_limit'
+  | 'promo_used'
   | 'full';
 
 export class FreeDayError extends Error {
@@ -146,31 +156,43 @@ export interface EntitlementInput {
   /** Konec placeného členství z profilu, null = bez konce. */
   membershipEnd: Date | null;
   /**
-   * Volitelné období, kdy má den zdarma každý přihlášený uživatel
-   * (env FREE_DAY_OPEN_UNTIL="YYYY-MM-DD"). Výchozí stav: vypnuto.
+   * Konec období zdarma (včetně). Do něj má neplatící přihlášený coworker
+   * jediný den zdarma celkem. null = období zdarma neběží.
    */
   openUntil?: string | null;
 }
 
-export type Check = { ok: true } | { ok: false; reason: FreeDayReason; message: string };
+export type Check =
+  | { ok: true; kind?: 'paid' | 'promo'; promoUntil?: string }
+  | { ok: false; reason: FreeDayReason; message: string };
 
 export function checkEntitlement(i: EntitlementInput): Check {
   if (!i.loggedIn) return { ok: false, reason: 'not_logged_in', message: 'Pro rezervaci dne zdarma se přihlaste.' };
-  if (i.openUntil && isValidDay(i.openUntil) && i.day <= i.openUntil) return { ok: true };
+
+  let paidFail: Check | null = null;
   if (!i.paidNow) {
-    return { ok: false, reason: 'not_member', message: 'Den zdarma je výhoda placeného členství COWORKINGS.cz.' };
-  }
-  // Placený přístup bez placeného tieru = super_admin nebo správce coworkingu
-  // (hasPaidAccess). Ti nemají konec členství, platí i v den návštěvy.
-  if (!i.tierActiveNow) return { ok: true };
-  if (i.membershipEnd && pragueDay(i.membershipEnd) < i.day) {
-    return {
+    paidFail = { ok: false, reason: 'not_member', message: 'Den zdarma je výhoda placeného členství COWORKINGS.cz.' };
+  } else if (i.tierActiveNow && i.membershipEnd && pragueDay(i.membershipEnd) < i.day) {
+    paidFail = {
       ok: false,
       reason: 'membership_ends',
       message: `Vaše členství končí ${formatDayCz(pragueDay(i.membershipEnd))}, v den návštěvy už nebude platit.`,
     };
   }
-  return { ok: true };
+  // Placený přístup bez placeného tieru = super_admin nebo správce coworkingu
+  // (hasPaidAccess). Ti nemají konec členství, platí i v den návštěvy.
+  if (!paidFail) return { ok: true, kind: 'paid' };
+
+  // Neplatící (nebo členství v den návštěvy neplatí): období zdarma, jeden den celkem.
+  if (i.openUntil && isValidDay(i.openUntil) && i.day <= i.openUntil) {
+    return { ok: true, kind: 'promo', promoUntil: i.openUntil };
+  }
+  return paidFail;
+}
+
+/** Kolik dnů zdarma z období zdarma už člen čerpá (čerpající rezervace na dny do konce období). */
+export function promoUsed(mine: MyVisit[], promoUntil: string): number {
+  return mine.filter((v) => (COUNTED_STATUSES as string[]).includes(v.status) && v.day <= promoUntil).length;
 }
 
 /** Pomocník pro routy: platí placený tier na profilu teď? (stejná logika jako membership.ts) */
@@ -218,6 +240,17 @@ export function evaluateBooking(i: BookingInput): Check {
 
   if (counted.some((v) => v.day === i.day)) {
     return { ok: false, reason: 'same_day', message: 'Na tento den už den zdarma máte.' };
+  }
+
+  // Období zdarma pro neplatící: jediný den celkem, v kterémkoli coworku.
+  if (i.entitlement.kind === 'promo' && i.entitlement.promoUntil) {
+    if (promoUsed(i.mine, i.entitlement.promoUntil) >= FREE_DAY_PROMO_DAYS) {
+      return {
+        ok: false,
+        reason: 'promo_used',
+        message: `Do ${formatDayCz(i.entitlement.promoUntil)} máte bez placeného členství jeden den zdarma a ten už je využitý. Další dny zdarma jsou výhoda členství.`,
+      };
+    }
   }
 
   const inMonth = counted.filter((v) => {
@@ -341,7 +374,8 @@ export async function bookFreeDay(db: Db, a: BookArgs): Promise<BookedVisit> {
           where: {
             profileId: a.profileId,
             status: { in: COUNTED_STATUSES },
-            visitDate: { gte: dayToDate(`${year}-01-01`), lt: dayToDate(`${year + 1}-01-01`) },
+            // od začátku minulého roku: období zdarma běží přes přelom roku
+            visitDate: { gte: dayToDate(`${year - 1}-01-01`), lt: dayToDate(`${year + 1}-01-01`) },
           },
           select: { coworkingSlug: true, visitDate: true, status: true },
         });

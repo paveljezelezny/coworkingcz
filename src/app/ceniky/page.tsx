@@ -16,7 +16,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Jak fungují dny zdarma pro coworkery?',
-    a: 'S placeným členstvím máš až 3 dny zdarma měsíčně v coworcích, které se do programu zapojily. Do jednoho coworku nejvýš jednou za čtvrtletí a 3x za rok. Den si zarezervuješ na stránce coworkingu a na recepci ukážeš kód rezervace.',
+    a: 'S placeným členstvím máš až 3 dny zdarma měsíčně v coworcích, které se do programu zapojily. Do jednoho coworku nejvýš jednou za čtvrtletí a 3x za rok. Den si zarezervuješ nejvýš 14 dní dopředu na stránce coworkingu a na recepci ukážeš kód rezervace. Do 2. 2. 2027 má každý registrovaný coworker i bez placeného členství jeden den zdarma.',
   },
   {
     q: 'Můžu zrušit členství kdykoliv?',
@@ -176,7 +176,7 @@ export default function CenikyPage() {
               })}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 22, marginBottom: 50, maxWidth: 900 }}>
+            <div className="grid grid-cols-1" style={{ gap: 22, marginBottom: 50, maxWidth: 440 }}>
               <div style={{ background: PD.paperWhite, border: `1.5px solid ${PD.coral}`, padding: '24px 22px 22px', position: 'relative', transform: 'rotate(-0.4deg)', boxShadow: '3px 4px 0 rgba(0,0,0,0.08)' }}>
                 <Washi color={PD.coral} seed={91} />
                 <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.coral, textTransform: 'uppercase', marginBottom: 10, fontWeight: 700 }}>
@@ -219,58 +219,6 @@ export default function CenikyPage() {
                 </Link>
               </div>
 
-              <div style={{ background: PD.paperWhite, border: `1.5px solid ${PD.amber}`, padding: '24px 22px 22px', position: 'relative', transform: 'rotate(0.4deg)', boxShadow: '5px 5px 0 ' + PD.ink }}>
-                <Washi color={PD.amber} seed={73} />
-                <div style={{ position: 'absolute', top: -14, right: 14 }}>
-                  <Stamp color={PD.amber} rotate={4}>tým až 5</Stamp>
-                </div>
-                <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.amber, textTransform: 'uppercase', marginBottom: 10, fontWeight: 700 }}>
-                  Coworker · tým
-                </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
-                  <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 56, fontWeight: 500, letterSpacing: '-0.04em', color: PD.ink, lineHeight: 1 }}>
-                    {Math.round(COWORKER_MEMBERSHIP.teamYearlyPrice / 12)}
-                  </span>
-                  <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs bez DPH · ročně</span>
-                </div>
-                <div style={{ fontSize: 13, color: PD.inkMuted, marginBottom: 4 }}>
-                  s DPH {withVat(Math.round(COWORKER_MEMBERSHIP.teamYearlyPrice / 12))} Kč/měs
-                </div>
-                <div style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin, marginBottom: 10 }}>
-                  {COWORKER_MEMBERSHIP.teamMaxMembers} lidí · {COWORKER_MEMBERSHIP.teamYearlyPrice} Kč/rok bez DPH
-                </div>
-                <div style={{ borderTop: `1px dashed ${PD.ruleSoft}`, paddingTop: 14, marginTop: 14 }}>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
-                    <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <span style={{ color: PD.moss }}>✓</span>
-                      <span>Vše co solo plán pro každého z 5 členů</span>
-                    </li>
-                    <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <span style={{ color: PD.moss }}>✓</span>
-                      <span>Společný team profil</span>
-                    </li>
-                    <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <span style={{ color: PD.moss }}>✓</span>
-                      <span>1 fakturace pro celý tým</span>
-                    </li>
-                    <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <span style={{ color: PD.moss }}>✓</span>
-                      <span>Každý z 5 členů až 3 dny zdarma měsíčně</span>
-                    </li>
-                  </ul>
-                </div>
-                <Link
-                  href="/registrace"
-                  style={{
-                    display: 'block', textAlign: 'center', marginTop: 16,
-                    padding: '12px', background: PD.amber, color: '#fff',
-                    border: `1.5px solid ${PD.ink}`, fontSize: 14, fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Založit tým →
-                </Link>
-              </div>
             </div>
           )}
 

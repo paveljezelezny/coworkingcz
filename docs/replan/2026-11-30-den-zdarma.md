@@ -2,6 +2,15 @@
 
 Platící člen (coworker) si na detailu coworkingu zarezervuje den zdarma, coworking ho zapíná ve správě, recepce potvrzuje příchod kódem. Pravidla zadal Pavel 30. 11. 2026.
 
+## Úprava po rozhodnutí Pavla (30. 11. 2026 večer)
+
+Pavel: „1) ano, den zdarma jde využít do 2.2. pouze jednou, jeden v jednom coworku, pro platící platí pravidla jak jsou. 2) jde rezervovat max 14 dnů dopředu, ano kdo nepřijde, propadne. 3) týmové členství ... spíše jsem pro stáhnutí."
+
+- **Období zdarma:** do 2. 2. 2027 včetně (pražský čas, podle data návštěvy) má každý přihlášený coworker bez placeného členství **jediný den zdarma celkem**, v kterémkoli zapojeném coworku. Platí výchozí hodnota v kódu (`FREE_DAY_PROMO_UNTIL_DEFAULT` v `core.ts`), ve Vercelu nic nastavovat není potřeba. `FREE_DAY_OPEN_UNTIL=YYYY-MM-DD` datum posune, `FREE_DAY_OPEN_UNTIL=off` období vypne. Platící člen má dál plná pravidla. Člen, kterému placené členství skončí před dnem návštěvy, spadne v období zdarma do režimu jednoho dne. Po 2. 2. 2027 neplatící nárok nemá.
+- Hlídá se na serveru pod zámkem člena (stejný jako u ostatních limitů), test: 4 rezervace naráz do 4 coworků, projde 1. Zrušená rezervace nárok vrací, nedostavil se ho čerpá. Hláška: „Do 2. 2. 2027 máte bez placeného členství jeden den zdarma a ten už je využitý."
+- **Rezervace nejvýš 14 dní dopředu** (bylo 30).
+- **Týmové členství staženo:** karta týmového plánu z `/ceniky` pryč, `teamYearlyPrice` a `teamMaxMembers` z `src/lib/types.ts` pryč. Zbytek ceníku beze změny. (Popisek tieru `team` v `/profil` zůstal, nic neslibuje.)
+
 ## Pravidla a kde se hlídají
 
 Všechno je v `src/lib/free-day/core.ts` (`FREE_DAY_LIMITS`, `evaluateBooking`, `checkEntitlement`), server je jediný, kdo rozhoduje. UI pravidla jen zobrazuje.
@@ -21,18 +30,18 @@ Stavy rezervace: `booked` (rezervováno), `checked_in` (potvrzeno na recepci), `
 
 ## Rozhodnutí, která udělal Claude a čekají na Pavla
 
-1. **Jak dlouho dopředu:** dnes až dnes + 30 dní. Rezervace na dnešek jde. (`FREE_DAY_LIMITS.horizonDays`)
+1. **Jak dlouho dopředu:** dnes až dnes + 14 dní (rozhodl Pavel). Rezervace na dnešek jde. (`FREE_DAY_LIMITS.horizonDays`)
 2. **Do kdy zrušit:** člen může zrušit, dokud je rezervace ve stavu rezervováno a den návštěvy nevypršel (i v den návštěvy). Po potvrzení na recepci ani po dni návštěvy zrušit nejde.
 3. **Čerpá zrušená nebo nevyužitá rezervace limit?** Zrušená ne (uvolní místo i nárok). Nevyužitá ano: správce ji den po návštěvě označí „nedostavil se" a ta se počítá jako vybraný den. Neoznačená rezervace z minulosti se počítá taky (stav zůstane rezervováno). Kdo nepřijde a nezruší, o den přijde.
 4. **Co když propadne členství:** při rezervaci se kontroluje, že členství platí ještě v den návštěvy (konec členství připadá na ten den nebo později). Když členství propadne až po rezervaci, rezervace zůstane, ale recepce ji nepotvrdí: potvrzení příchodu ověřuje členství znovu a odmítne s hláškou. Žádný noční úklid.
-5. **Období zdarma do 2. 2. 2027:** podle pravidla z 30. 11. má nárok jen placené členství, takže **výchozí stav je: jen placení členové**. Protože platit ale půjde až od 3. 2. 2027, do té doby by den zdarma reálně využili jen správci coworkingů (ti mají placený přístup automaticky). Je připravený přepínač: proměnná `FREE_DAY_OPEN_UNTIL=2027-02-02` ve Vercelu otevře den zdarma každému přihlášenému coworkerovi pro návštěvy do toho data. **Doporučení: zapnout**, sedí to s rozhodnutím „coworkeři mají členství zdarma do 2. 2. 2027".
+5. **[ROZHODNUTO, viz úprava výše] Období zdarma do 2. 2. 2027:** podle pravidla z 30. 11. má nárok jen placené členství, takže **výchozí stav je: jen placení členové**. Protože platit ale půjde až od 3. 2. 2027, do té doby by den zdarma reálně využili jen správci coworkingů (ti mají placený přístup automaticky). Je připravený přepínač: proměnná `FREE_DAY_OPEN_UNTIL=2027-02-02` ve Vercelu otevře den zdarma každému přihlášenému coworkerovi pro návštěvy do toho data. **Doporučení: zapnout**, sedí to s rozhodnutím „coworkeři mají členství zdarma do 2. 2. 2027".
 6. **Další drobnosti:**
    - Správce může potvrdit příchod v den návštěvy a ještě 3 dny po něm (zapomenutá recepce). „Nedostavil se" jde označit až den po návštěvě.
    - Když coworking den zdarma vypne nebo sníží kapacitu, už založené rezervace platí dál. Rušit cizí rezervace správce neumí.
    - Správce v seznamu vidí jen jméno člena a kód, ne e-mail ani telefon.
    - Kdo si rezervuje den zdarma a nemá ještě profil coworkera, dostane ho založený jako **neveřejný**, aby se jen rezervací nedostal do adresáře.
    - Oznámení coworkingu chodí na e-maily uživatelů se schváleným claimem, ne na veřejný e-mail z profilu prostoru.
-   - Týmové členství (5 lidí) v kódu neexistuje. V ceníku teď stojí „Každý z 5 členů až 3 dny zdarma měsíčně", funkčně to dnes nic nedělá.
+   - Týmové členství Pavel stáhl, z ceníku je pryč.
 
 ## Změny
 
@@ -74,6 +83,6 @@ Upravené soubory (jen přidané řádky, nic se nepřepisovalo):
 
 ## Co zbývá
 
-- Pavel: potvrdit rozhodnutí výše, hlavně bod 5 (`FREE_DAY_OPEN_UNTIL`).
+- Pavel: body 1, 3 a 5 rozhodnuté. Zbývá potvrdit 2, 4 a drobnosti z bodu 6.
 - Před spuštěním: oslovit první coworky, aby den zdarma zapnuli (bez toho blok na detailu nikde neuvidíš).
 - Později: připomínka den předem e-mailem, ruční zrušení rezervace správcem, přehled v `/admin`.
