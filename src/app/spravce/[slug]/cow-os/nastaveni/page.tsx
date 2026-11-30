@@ -57,7 +57,7 @@ export default function SettingsPage() {
       const res = await fetch(`/api/cow-os/billing-profile?slug=${slug}`);
       if (res.ok) {
         const data = await res.json();
-        // API vrací 200 s null, dokud profil neexistuje — nechat výchozí prázdný form
+        // API vrací 200 s null, dokud profil neexistuje - nechat výchozí prázdný form
         if (data) {
           setBillingProfile(data);
           setForm(data);
@@ -103,7 +103,7 @@ export default function SettingsPage() {
       setError(null);
       setSuccess(null);
 
-      // IBAN odvozuje server z bankovního účtu — neposílat
+      // IBAN odvozuje server z bankovního účtu - neposílat
       const payload = { ...form };
       delete payload.iban;
 

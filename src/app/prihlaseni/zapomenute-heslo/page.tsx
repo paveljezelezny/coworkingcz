@@ -2,7 +2,7 @@
 
 // /prihlaseni/zapomenute-heslo
 // Formulář pro vyžádání reset linku. Po submitu vždy ukáže neutrální zprávu
-// (anti enumeration — neprozradí, jestli email v DB existuje).
+// (anti enumeration - neprozradí, jestli email v DB existuje).
 
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';

@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
               p."name" as "planName",
               p."basePrice" as "planPrice"
        FROM "CowOsMember" m
-       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id"
+       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id" AND p."coworkingSlug" = m."coworkingSlug"
        ${whereClause}
        ORDER BY m."createdAt" DESC
        LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`,
@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
     // Block assigning a deactivated plan to a new member
     if (plan[0].isActive === false) {
       return NextResponse.json(
-        { error: 'Tento plán je deaktivovaný — nelze ho přiřadit novému členovi.' },
+        { error: 'Tento plán je deaktivovaný - nelze ho přiřadit novému členovi.' },
         { status: 400 }
       );
     }
@@ -206,7 +206,7 @@ export async function POST(req: NextRequest) {
               p."name" as "planName",
               p."basePrice" as "planPrice"
        FROM "CowOsMember" m
-       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id"
+       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id" AND p."coworkingSlug" = m."coworkingSlug"
        WHERE m."id" = $1`,
       id
     );
@@ -244,6 +244,24 @@ export async function PUT(req: NextRequest) {
 
     if (existing.length === 0) {
       return NextResponse.json({ error: 'Člen nenalezen' }, { status: 404 });
+    }
+
+    // Verify plan belongs to this coworking (stejná kontrola jako v POST).
+    // Bez ní by šlo členovi podstrčit tarif cizího coworkingu - DB to nezachytí, FK tam není.
+    if (planId !== undefined) {
+      const plan = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
+        `SELECT "id" FROM "CowOsMembershipPlan"
+         WHERE "id" = $1 AND "coworkingSlug" = $2`,
+        planId,
+        auth.coworkingSlug
+      );
+
+      if (plan.length === 0) {
+        return NextResponse.json(
+          { error: 'Plán není k dispozici pro tento coworking' },
+          { status: 404 }
+        );
+      }
     }
 
     const now = new Date();
@@ -327,7 +345,7 @@ export async function PUT(req: NextRequest) {
               p."name" as "planName",
               p."basePrice" as "planPrice"
        FROM "CowOsMember" m
-       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id"
+       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id" AND p."coworkingSlug" = m."coworkingSlug"
        WHERE m."id" = $1`,
       id
     );
@@ -382,7 +400,7 @@ export async function DELETE(req: NextRequest) {
               p."name" as "planName",
               p."basePrice" as "planPrice"
        FROM "CowOsMember" m
-       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id"
+       LEFT JOIN "CowOsMembershipPlan" p ON m."planId" = p."id" AND p."coworkingSlug" = m."coworkingSlug"
        WHERE m."id" = $1`,
       id
     );

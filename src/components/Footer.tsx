@@ -23,7 +23,7 @@ export default function Footer() {
             <p className="text-gray-400 text-sm leading-relaxed">
               Propojujeme coworkery a coworkingové prostory v celé České republice. Najdi si ideální místo pro práci.
             </p>
-            {/* Social ikony skryté, dokud neexistují reálné profily — až budou, vrátit <a> s odkazy */}
+            {/* Social ikony skryté, dokud neexistují reálné profily - až budou, vrátit <a> s odkazy */}
           </div>
 
           {/* Column 2: Pro coworkers */}

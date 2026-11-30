@@ -1,5 +1,5 @@
 /**
- * ONE-TIME endpoint — sets a yearly paid membership for the currently logged-in super_admin.
+ * ONE-TIME endpoint - sets a yearly paid membership for the currently logged-in super_admin.
  * Safe to call multiple times (idempotent upsert).
  * GET /api/admin/setup-admin-membership
  */

@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
         membershipTier: u.coworkerProfile?.membershipTier ?? null,
         membershipStart: u.coworkerProfile?.membershipStart ?? null,
         membershipEnd: u.coworkerProfile?.membershipEnd ?? null,
-        // Coworking ownership — with edited names
+        // Coworking ownership - with edited names
         coworkingClaims: u.claims.map((c) => ({
           ...c,
           coworkingName: editedNames[c.coworkingSlug] ?? c.coworkingName,
@@ -103,7 +103,7 @@ export async function GET(req: NextRequest) {
   });
 }
 
-// PATCH /api/admin/users — change role OR membership
+// PATCH /api/admin/users - change role OR membership
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!isSuperAdmin(session)) return NextResponse.json({ error: 'Přístup odmítnut' }, { status: 403 });

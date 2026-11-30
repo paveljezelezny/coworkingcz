@@ -1,15 +1,5 @@
 import { CoworkingSpace, Event, MarketplaceListing } from '../types';
 
-const defaultOpeningHours = {
-  mon: '08:00-20:00',
-  tue: '08:00-20:00',
-  wed: '08:00-20:00',
-  thu: '08:00-20:00',
-  fri: '08:00-20:00',
-  sat: '09:00-18:00',
-  sun: 'Zavřeno',
-};
-
 const createCoworking = (
   id: string,
   name: string,
@@ -26,24 +16,28 @@ const createCoworking = (
       .replace(/[^\w\s-]/g, '')              // odstraní vše ostatní mimo a-z 0-9 _ space -
       .replace(/\s+/g, '-'),                 // mezery → pomlčky
     name,
-    description: `${name} je moderní coworkingový prostor v ${city}, který nabízí kvalitní pracovní prostředí pro freelancery, startupery a týmy. Prostor je vybaven všem potřebným vybavením a podporuje komunitu tvůrců a inovátorů.`,
-    shortDescription: `Moderní coworkingový prostor v ${city}`,
+    // Popis se needituje v kódu. Dokud ho provozovatel nedoplní v /spravce, zůstává prázdný:
+    // šablonový text u 96 záznamů dělal duplicitní obsah a tvrdil věci, které nikdo neověřil.
+    description: '',
+    shortDescription: '',
     city,
     region,
     address: '',
     zipCode: '',
     latitude: null,
     longitude: null,
-    capacity: 20,
-    areaM2: 500,
+    capacity: 0,
+    areaM2: 0,
     phone: '',
     email: '',
     website: '',
-    openingHours: defaultOpeningHours,
+    openingHours: {},
+    // Pravidlo projektu: nejistá cena se do prices nedává.
+    // enabled: true + from: null znamená "na vyžádání".
     prices: {
-      hourly:    { enabled: true,  from: 99   },
-      dayPass:   { enabled: true,  from: 299  },
-      openSpace: { enabled: true,  from: 3990 },
+      hourly:    { enabled: true,  from: null },
+      dayPass:   { enabled: true,  from: null },
+      openSpace: { enabled: true,  from: null },
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
@@ -52,7 +46,7 @@ const createCoworking = (
     isActive: true,
     isVerified: false,
     isFeatured: false,
-    amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception'],
+    amenities: [],
     photos: [],
     locations: [],
     createdAt: new Date().toISOString(),
@@ -63,11 +57,15 @@ const createCoworking = (
 
 export const coworkingsData: CoworkingSpace[] = [
   createCoworking('cw_locus_workspace', 'Locus Workspace', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', '24h_access', 'reception', 'events', 'virtual_office'],
     capacity: 45,
     areaM2: 800,
 
-    photos: [{ id: 'cw_locus_workspace_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Locus Workspace', isPrimary: true }],
+    photos: [],
 
     address: 'Slezská 857/45',
     zipCode: '130 00',
@@ -90,7 +88,7 @@ export const coworkingsData: CoworkingSpace[] = [
       office:    { enabled: false, from: null },
     },
     shortDescription: 'Komunitní anglicky-mluvený coworking pro freelancery a expaty na Vinohradech, kousek od metra Jiřího z Poděbrad.',
-    description: 'Locus Workspace je komunitní coworkingový prostor v Praze 3 — Vinohradech, sídlí kousek od metra Jiřího z Poděbrad. Slouží zejména anglicky mluvícím freelancerům, digitálním nomádům a expatům. Nabízí denní vstupy (Day Pass), flexibilní členství i fix desky, pravidelné komunitní akce a dostupnost 7 dní v týdnu pro day-pass návštěvníky. Ceny jsou uváděny bez 21% DPH.',
+    description: 'Locus Workspace je komunitní coworkingový prostor v Praze 3 - Vinohradech, sídlí kousek od metra Jiřího z Poděbrad. Slouží zejména anglicky mluvícím freelancerům, digitálním nomádům a expatům. Nabízí denní vstupy (Day Pass), flexibilní členství i fix desky, pravidelné komunitní akce a dostupnost 7 dní v týdnu pro day-pass návštěvníky. Ceny jsou uváděny bez 21% DPH.',
     services: 'Day Pass (7 dní v týdnu), měsíční členství různých formátů (Full-Time, 7-Day, Evenings & Weekends), virtuální kancelář s poštovní službou, pronájem zasedacích místností 24/7 pro členy, komunitní akce a workshopy v angličtině, anglicky mluvící recepce, kávovar a čaj zdarma pro členy.',
     website: 'https://www.locusworkspace.cz',
     tariffs: [
@@ -99,7 +97,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Day Pass',
         price: 550,
         period: 'day',
-        description: 'Jednorázový vstup na celý den (Po–Ne 9:00–17:00). Cena včetně 21% DPH. Rezervace předem.',
+        description: 'Jednorázový vstup na celý den (Po-Ne 9:00-17:00). Cena včetně 21% DPH. Rezervace předem.',
         bookingUrl: 'https://locusworkspace.com/day-pass/book-a-day-pass/',
       },
       {
@@ -115,7 +113,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Evenings & Weekends',
         price: 2150,
         period: 'month',
-        description: 'Přístup Po–Pá 18:00–10:00 a víkendy 24/7. Zahrnuje 2 hodiny zasedačky měsíčně. Ceny bez DPH.',
+        description: 'Přístup Po-Pá 18:00-10:00 a víkendy 24/7. Zahrnuje 2 hodiny zasedačky měsíčně. Ceny bez DPH.',
         bookingUrl: 'https://locusworkspace.com/membership/',
       },
       {
@@ -163,7 +161,7 @@ export const coworkingsData: CoworkingSpace[] = [
     areaM2: 1000,
     website: 'https://www.opero.cz',
 
-    photos: [{ id: 'cw_opero_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Opero', isPrimary: true }],
+    photos: [],
 
     address: 'Salvátorská 931/8',
     zipCode: '110 00',
@@ -189,7 +187,7 @@ export const coworkingsData: CoworkingSpace[] = [
     description: 'Opero je byznys hub a coworking v historickém Štencově domě v centru Prahy, jen pár kroků od Staroměstského náměstí. Nabízí 5 zasedacích místností, velký sál s galerií a inspirativní komunitu pro freelancery, startupy a etablované byznysy. Členství v Opero klubu začíná na 6 000 Kč/měsíc bez DPH (ročně 15% sleva). Otevřeno pondělí až pátek, víkendy dle domluvy.',
     hasEventSpace: true,
     venueTypes: ['meeting', 'conference', 'workshop', 'party'],
-    services: 'Členství Opero klubu (různé tarify), zasedací místnosti pro 6–10 osob, hlavní sál s galerií pro až 150 osob (event space), virtuální kancelář / sídlo firmy, kavárna a restaurace, networking a komunitní akce, byznys mentoring, pronájem privátních kanceláří 16–30 m².',
+    services: 'Členství Opero klubu (různé tarify), zasedací místnosti pro 6-10 osob, hlavní sál s galerií pro až 150 osob (event space), virtuální kancelář / sídlo firmy, kavárna a restaurace, networking a komunitní akce, byznys mentoring, pronájem privátních kanceláří 16-30 m².',
     tariffs: [
       {
         id: 'opero_klub',
@@ -213,7 +211,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Privátní kancelář',
         price: null,
         period: 'month',
-        description: 'Designové kanceláře pro 2–8 osob (16–30 m²) včetně možnosti sídla firmy + až 8 členství pro tým. Cena na vyžádání.',
+        description: 'Designové kanceláře pro 2-8 osob (16-30 m²) včetně možnosti sídla firmy + až 8 členství pro tým. Cena na vyžádání.',
         bookingUrl: 'https://www.opero.cz/cs/clenstvi',
       },
       {
@@ -264,7 +262,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 400,
   
-    photos: [{ id: 'cw_mo_cha_vista_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Mo-cha Vista', isPrimary: true }],
+    photos: [],
   
     address: 'Na Pankráci 30',
     phone: '+420 771 272 387',
@@ -278,7 +276,7 @@ export const coworkingsData: CoworkingSpace[] = [
     areaM2: 850,
     website: 'https://www.node5.cz',
   
-    photos: [{ id: 'cw_node5_p1', url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=800&q=80', caption: 'Node5', isPrimary: true }],
+    photos: [],
   
     address: 'Radlická 180/50',
     phone: '+420 778 520 505',
@@ -300,20 +298,20 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/prikopy',
     photos: [
       { id: 'cw_worklounge_prikopy_p1', url: 'https://www.worklounge.com/files/3875-lokalita-cs-prikopy.webp', caption: 'WorkLounge Příkopy', isPrimary: true },
-      { id: 'cw_worklounge_prikopy_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1689-dsc01358-optimized.webp', caption: 'WorkLounge Příkopy — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2037-interier-worklounge-1-of-20-optimized.webp', caption: 'WorkLounge Příkopy — interiér', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc01443-optimized.webp', caption: 'WorkLounge Příkopy — recepce', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc01661-optimized.webp', caption: 'WorkLounge Příkopy — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05272-optimized.webp', caption: 'WorkLounge Příkopy — lounge', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Příkopy — event space', isPrimary: false },
-      { id: 'cw_worklounge_prikopy_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Příkopy — private office', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1689-dsc01358-optimized.webp', caption: 'WorkLounge Příkopy - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2037-interier-worklounge-1-of-20-optimized.webp', caption: 'WorkLounge Příkopy - interiér', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc01443-optimized.webp', caption: 'WorkLounge Příkopy - recepce', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc01661-optimized.webp', caption: 'WorkLounge Příkopy - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05272-optimized.webp', caption: 'WorkLounge Příkopy - lounge', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Příkopy - event space', isPrimary: false },
+      { id: 'cw_worklounge_prikopy_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Příkopy - private office', isPrimary: false },
     ],
     address: 'Panská 2',
     phone: '+420 770 107 107',
     email: 'prikopy@worklounge.com',
     zipCode: '110 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 600 }, openSpace: { enabled: true, from: 3900 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 9200 } },
-    shortDescription: 'Prémiový coworking v centru Prahy (Panská 2) — recepce, zasedačky, event space a terasa. Ceny bez DPH.',
+    shortDescription: 'Prémiový coworking v centru Prahy (Panská 2) - recepce, zasedačky, event space a terasa. Ceny bez DPH.',
   }),
   createCoworking('cw_worklounge_vaclavak', 'WorkLounge Václavské náměstí', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access', 'event_space'],
@@ -322,13 +320,13 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/vaclavske-namesti',
     photos: [
       { id: 'cw_worklounge_vaclavak_p1', url: 'https://www.worklounge.com/files/lokalita-cs-diamant.webp', caption: 'WorkLounge Václavské náměstí (Diamant)', isPrimary: true },
-      { id: 'cw_worklounge_vaclavak_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1284-private-office.webp', caption: 'WorkLounge Václavské náměstí — private office', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/1287-2-coworking-zona.webp', caption: 'WorkLounge Václavské náměstí — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2073-fw9b8879-optimized.webp', caption: 'WorkLounge Václavské náměstí — interiér', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/2079-xdsc-1988-1-optimized.webp', caption: 'WorkLounge Václavské náměstí — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/2529-fw9b8887-optimized.webp', caption: 'WorkLounge Václavské náměstí — lounge', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/4-coworking-zona.webp', caption: 'WorkLounge Václavské náměstí — open space', isPrimary: false },
-      { id: 'cw_worklounge_vaclavak_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/coworking-worklounge-diamant.webp', caption: 'WorkLounge Václavské náměstí — Diamant', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1284-private-office.webp', caption: 'WorkLounge Václavské náměstí - private office', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/1287-2-coworking-zona.webp', caption: 'WorkLounge Václavské náměstí - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2073-fw9b8879-optimized.webp', caption: 'WorkLounge Václavské náměstí - interiér', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/2079-xdsc-1988-1-optimized.webp', caption: 'WorkLounge Václavské náměstí - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/2529-fw9b8887-optimized.webp', caption: 'WorkLounge Václavské náměstí - lounge', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/4-coworking-zona.webp', caption: 'WorkLounge Václavské náměstí - open space', isPrimary: false },
+      { id: 'cw_worklounge_vaclavak_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/coworking-worklounge-diamant.webp', caption: 'WorkLounge Václavské náměstí - Diamant', isPrimary: false },
     ],
     address: 'Václavské náměstí 3',
     phone: '+420 226 226 900',
@@ -344,20 +342,20 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/forum-karlin',
     photos: [
       { id: 'cw_worklounge_karlin_p1', url: 'https://www.worklounge.com/files/3935-lokalita-cs-karlin.webp', caption: 'WorkLounge Forum Karlín', isPrimary: true },
-      { id: 'cw_worklounge_karlin_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1845-mr8.webp', caption: 'WorkLounge Forum Karlín — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2514-mr4.webp', caption: 'WorkLounge Forum Karlín — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2520-mr3.webp', caption: 'WorkLounge Forum Karlín — zasedačka', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc-2243-4-5-dxo.jpg', caption: 'WorkLounge Forum Karlín — interiér', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc06784.webp', caption: 'WorkLounge Forum Karlín — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Forum Karlín — event space', isPrimary: false },
-      { id: 'cw_worklounge_karlin_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Forum Karlín — private office', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1845-mr8.webp', caption: 'WorkLounge Forum Karlín - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2514-mr4.webp', caption: 'WorkLounge Forum Karlín - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2520-mr3.webp', caption: 'WorkLounge Forum Karlín - zasedačka', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc-2243-4-5-dxo.jpg', caption: 'WorkLounge Forum Karlín - interiér', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc06784.webp', caption: 'WorkLounge Forum Karlín - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Forum Karlín - event space', isPrimary: false },
+      { id: 'cw_worklounge_karlin_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Forum Karlín - private office', isPrimary: false },
     ],
     address: 'Pernerova 51',
     phone: '+420 226 216 216',
     email: 'karlin@worklounge.com',
     zipCode: '186 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 600 }, openSpace: { enabled: true, from: 3900 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 7500 } },
-    shortDescription: 'Coworking v Karlíně, Forum Karlín u metra Křižíkova — manažerka Alexandra Mizerová. Ceny bez DPH.',
+    shortDescription: 'Coworking v Karlíně, Forum Karlín u metra Křižíkova - manažerka Alexandra Mizerová. Ceny bez DPH.',
   }),
   createCoworking('cw_worklounge_smichov', 'WorkLounge Smíchov', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access', 'event_space', 'terrace'],
@@ -366,20 +364,20 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/smichov',
     photos: [
       { id: 'cw_worklounge_smichov_p1', url: 'https://www.worklounge.com/files/lokalita-cs-smichov.webp', caption: 'WorkLounge Smíchov', isPrimary: true },
-      { id: 'cw_worklounge_smichov_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/2769-dsc03406.webp', caption: 'WorkLounge Smíchov — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2841-meeting-room-2-smichov.webp', caption: 'WorkLounge Smíchov — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/3-coworking-zona.webp', caption: 'WorkLounge Smíchov — open space', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc06004.webp', caption: 'WorkLounge Smíchov — interiér', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2857.webp', caption: 'WorkLounge Smíchov — lounge', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2863.webp', caption: 'WorkLounge Smíchov — terasa', isPrimary: false },
-      { id: 'cw_worklounge_smichov_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Smíchov — event space', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/2769-dsc03406.webp', caption: 'WorkLounge Smíchov - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2841-meeting-room-2-smichov.webp', caption: 'WorkLounge Smíchov - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/3-coworking-zona.webp', caption: 'WorkLounge Smíchov - open space', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc06004.webp', caption: 'WorkLounge Smíchov - interiér', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2857.webp', caption: 'WorkLounge Smíchov - lounge', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2863.webp', caption: 'WorkLounge Smíchov - terasa', isPrimary: false },
+      { id: 'cw_worklounge_smichov_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Smíchov - event space', isPrimary: false },
     ],
     address: 'Plzeňská 155/113',
     phone: '+420 734 448 357',
     email: 'smichov@worklounge.com',
     zipCode: '150 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 450 }, openSpace: { enabled: true, from: 3900 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 4200 } },
-    shortDescription: 'Coworking na Smíchově u zastávky Klamovka — terasa a event space. Ceny bez DPH.',
+    shortDescription: 'Coworking na Smíchově u zastávky Klamovka - terasa a event space. Ceny bez DPH.',
   }),
   createCoworking('cw_worklounge_dejvice', 'WorkLounge Dejvice', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access', 'event_space'],
@@ -388,20 +386,20 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/dejvice',
     photos: [
       { id: 'cw_worklounge_dejvice_p1', url: 'https://www.worklounge.com/files/3800-lokalita-cs-dejvice.webp', caption: 'WorkLounge Dejvice', isPrimary: true },
-      { id: 'cw_worklounge_dejvice_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/3287-mr-5-9.webp', caption: 'WorkLounge Dejvice — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05476-2-optimized.webp', caption: 'WorkLounge Dejvice — interiér', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05594-optimized.webp', caption: 'WorkLounge Dejvice — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05797-2-optimized.webp', caption: 'WorkLounge Dejvice — private office', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Dejvice — event space', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/img-1934-optimized.webp', caption: 'WorkLounge Dejvice — lounge', isPrimary: false },
-      { id: 'cw_worklounge_dejvice_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/ivapanux-7.webp', caption: 'WorkLounge Dejvice — open space', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/3287-mr-5-9.webp', caption: 'WorkLounge Dejvice - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05476-2-optimized.webp', caption: 'WorkLounge Dejvice - interiér', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05594-optimized.webp', caption: 'WorkLounge Dejvice - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc05797-2-optimized.webp', caption: 'WorkLounge Dejvice - private office', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Dejvice - event space', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/img-1934-optimized.webp', caption: 'WorkLounge Dejvice - lounge', isPrimary: false },
+      { id: 'cw_worklounge_dejvice_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/ivapanux-7.webp', caption: 'WorkLounge Dejvice - open space', isPrimary: false },
     ],
     address: 'Generála Píky 430/26',
     phone: '+420 771 128 642',
     email: 'agata.krejsova@worklounge.com',
     zipCode: '160 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 500 }, openSpace: { enabled: true, from: 3900 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 8000 } },
-    shortDescription: 'Coworking v Dejvicích (budova Telehouse) u metra A Dejvická — manažerka Agáta Krejsová. Ceny bez DPH.',
+    shortDescription: 'Coworking v Dejvicích (budova Telehouse) u metra A Dejvická - manažerka Agáta Krejsová. Ceny bez DPH.',
   }),
   createCoworking('cw_worklounge_pankrac', 'WorkLounge Pankrác', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access', 'event_space'],
@@ -410,13 +408,13 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/pankrac',
     photos: [
       { id: 'cw_worklounge_pankrac_p1', url: 'https://www.worklounge.com/files/3797-lokalita-cs-pankrac.webp', caption: 'WorkLounge Pankrác', isPrimary: true },
-      { id: 'cw_worklounge_pankrac_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1707-dsc03639-optimized.webp', caption: 'WorkLounge Pankrác — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2127-dsc03639-optimized.webp', caption: 'WorkLounge Pankrác — interiér', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2181-dsc03724-optimized.webp', caption: 'WorkLounge Pankrác — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc03644-optimized.webp', caption: 'WorkLounge Pankrác — private office', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc03885-optimized.webp', caption: 'WorkLounge Pankrác — lounge', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Pankrác — event space', isPrimary: false },
-      { id: 'cw_worklounge_pankrac_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/img-1934-optimized.webp', caption: 'WorkLounge Pankrác — open space', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/1707-dsc03639-optimized.webp', caption: 'WorkLounge Pankrác - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/2127-dsc03639-optimized.webp', caption: 'WorkLounge Pankrác - interiér', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/2181-dsc03724-optimized.webp', caption: 'WorkLounge Pankrác - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc03644-optimized.webp', caption: 'WorkLounge Pankrác - private office', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/dsc03885-optimized.webp', caption: 'WorkLounge Pankrác - lounge', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Pankrác - event space', isPrimary: false },
+      { id: 'cw_worklounge_pankrac_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/img-1934-optimized.webp', caption: 'WorkLounge Pankrác - open space', isPrimary: false },
     ],
     address: 'Hvězdova 1689/2a',
     phone: '+420 771 511 041',
@@ -432,20 +430,20 @@ export const coworkingsData: CoworkingSpace[] = [
     website: 'https://www.worklounge.com/lokality/zizkov',
     photos: [
       { id: 'cw_worklounge_zizkov_p1', url: 'https://www.worklounge.com/files/3791-lokalita-cs-zizkov.webp', caption: 'WorkLounge Žižkov', isPrimary: true },
-      { id: 'cw_worklounge_zizkov_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/2949-zizkov05999-optimized.webp', caption: 'WorkLounge Žižkov — interiér', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2885.webp', caption: 'WorkLounge Žižkov — coworking zóna', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2042-edit.webp', caption: 'WorkLounge Žižkov — meeting room', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2043-svela.webp', caption: 'WorkLounge Žižkov — lounge', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2970.webp', caption: 'WorkLounge Žižkov — private office', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Žižkov — event space', isPrimary: false },
-      { id: 'cw_worklounge_zizkov_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Žižkov — open space', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p2', url: 'https://www.worklounge.com/files/responsive/1280/0/2949-zizkov05999-optimized.webp', caption: 'WorkLounge Žižkov - interiér', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p3', url: 'https://www.worklounge.com/files/responsive/1280/0/img-2885.webp', caption: 'WorkLounge Žižkov - coworking zóna', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p4', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2042-edit.webp', caption: 'WorkLounge Žižkov - meeting room', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p5', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2043-svela.webp', caption: 'WorkLounge Žižkov - lounge', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p6', url: 'https://www.worklounge.com/files/responsive/1280/0/jan2970.webp', caption: 'WorkLounge Žižkov - private office', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p7', url: 'https://www.worklounge.com/files/responsive/1280/0/event-space-1.webp', caption: 'WorkLounge Žižkov - event space', isPrimary: false },
+      { id: 'cw_worklounge_zizkov_p8', url: 'https://www.worklounge.com/files/responsive/1280/0/interier-worklounge-13-of-20-optimized.webp', caption: 'WorkLounge Žižkov - open space', isPrimary: false },
     ],
     address: 'Žerotínova 32',
     phone: '+420 778 728 238',
     email: 'zizkov@worklounge.com',
     zipCode: '130 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 350 }, openSpace: { enabled: true, from: 3900 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 4500 } },
-    shortDescription: 'Coworking na Žižkově pro freelancery a malé týmy — Žerotínova 32, vstup přes recepci Telehouse. Ceny bez DPH.',
+    shortDescription: 'Coworking na Žižkově pro freelancery a malé týmy - Žerotínova 32, vstup přes recepci Telehouse. Ceny bez DPH.',
   }),
   // Pracovna = shared brand, ale dvě nezávislé pobočky (franchise) s vlastními provozovateli.
   // Proto dva samostatné záznamy, ne jeden sloučený.
@@ -454,7 +452,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 350,
 
-    photos: [{ id: 'cw_pracovna_vlkova_36_p1', url: 'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=800&q=80', caption: 'Pracovna Vlkova 36', isPrimary: true }],
+    photos: [],
 
     address: 'Vlkova 628/36',
     zipCode: '130 00',
@@ -473,7 +471,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 350,
 
-    photos: [{ id: 'cw_pracovna_zlatnicka_12_p1', url: 'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=800&q=80', caption: 'Pracovna Zlatnická 12', isPrimary: true }],
+    photos: [],
 
     address: 'Zlatnická 12',
     zipCode: '110 00',
@@ -484,7 +482,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'Coworking v centru Prahy na Novém Městě — sesterská pobočka Pracovny Vlkova.',
+    shortDescription: 'Coworking v centru Prahy na Novém Městě - sesterská pobočka Pracovny Vlkova.',
     website: 'https://www.pracovna.co',
   }),
   createCoworking('cw_co_labs', 'Co-Labs', 'Praha', 'Praha', {
@@ -492,13 +490,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
 
-    photos: [{ id: 'cw_co_labs_p1', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80', caption: 'Co-Labs', isPrimary: true }],
+    photos: [],
 
     address: 'Tusarova 31',
     phone: '+420 725 824 554',
     email: 'info@co-labs.cz',
     zipCode: '170 00',
-    shortDescription: 'Co-Labs – coworkingový prostor v Praze 7 Holešovice pro jednotlivce a menší firmy.',
+    shortDescription: 'Co-Labs - coworkingový prostor v Praze 7 Holešovice pro jednotlivce a menší firmy.',
     description: 'Co-Labs je coworkingový prostor v Praze 7 Holešovice, ideální pro jednotlivce i menší firmy. V ceně pracovní stůl, kancelářská židle, internet, sprcha, přístup 24/7, možnost tisku a úklid. V nabídce je i skupinový pronájem více míst za dohodnutou cenu.',
     website: 'https://www.co-labs.cz',
     tariffs: [
@@ -511,7 +509,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 120,
     areaM2: 1800,
     website: 'https://scottweber.cz/cs/lokace/visionary-praha-7/',
-    photos: [{ id: 'cw_scott_weber_visionary_p1', url: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Visionary Holešovice', isPrimary: true }],
+    photos: [],
     address: 'Plynární 1617/10',
     phone: '+420 222 352 111',
     email: 'visionary@scottweber.cz',
@@ -524,7 +522,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 100,
     areaM2: 1500,
     website: 'https://scottweber.cz/cs/lokace/dock-praha-8/',
-    photos: [{ id: 'cw_scott_weber_dock_p1', url: 'https://images.unsplash.com/photo-1606836591695-4d58a73eba1e?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber DOCK', isPrimary: true }],
+    photos: [],
     address: 'Boudníkova 2538/13',
     phone: '+420 222 352 111',
     email: 'dock@scottweber.cz',
@@ -537,33 +535,37 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 80,
     areaM2: 1200,
     website: 'https://scottweber.cz/location/churchill/',
-    photos: [{ id: 'cw_scott_weber_churchill_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Churchill Vinohrady', isPrimary: true }],
+    photos: [],
     address: 'Italská 2581/67',
     phone: '+420 724 227 246',
     email: 'churchill@scottweber.cz',
     zipCode: '120 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: false, from: null }, openSpace: { enabled: true, from: 5000 }, fixDesk: { enabled: true, from: 5000 }, office: { enabled: true, from: 9000 } },
-    shortDescription: 'Scott.Weber Churchill – servisovaný coworking a kanceláře na Vinohradech (Praha 2).',
+    shortDescription: 'Scott.Weber Churchill - servisovaný coworking a kanceláře na Vinohradech (Praha 2).',
   }),
   createCoworking('cw_scott_weber_blox', 'Scott.Weber Blox', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access'],
     capacity: 90,
     areaM2: 1300,
     website: 'https://scottweber.cz/location/blox/',
-    photos: [{ id: 'cw_scott_weber_blox_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Blox Dejvice', isPrimary: true }],
+    photos: [],
     address: 'Evropská 11/2758',
     phone: '+420 602 260 974',
     email: 'blox@scottweber.cz',
     zipCode: '160 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: false, from: null }, openSpace: { enabled: true, from: 5000 }, fixDesk: { enabled: true, from: 5000 }, office: { enabled: true, from: 8000 } },
-    shortDescription: 'Scott.Weber Blox – servisovaný coworking a kanceláře v Dejvicích (Praha 6).',
+    shortDescription: 'Scott.Weber Blox - servisovaný coworking a kanceláře v Dejvicích (Praha 6).',
   }),
   createCoworking('cw_scott_weber_flora', 'Scott.Weber Atrium Flora', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access'],
     capacity: 100,
     areaM2: 1500,
     website: 'https://scottweber.cz/cs/lokace/atrium-flora-praha-3/',
-    photos: [{ id: 'cw_scott_weber_flora_p1', url: 'https://images.unsplash.com/photo-1568992687947-868a62a9f521?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Atrium Flora', isPrimary: true }],
+    photos: [],
     address: 'Vinohradská 2828/151',
     phone: '+420 725 919 578',
     email: 'flora@scottweber.cz',
@@ -576,46 +578,54 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 100,
     areaM2: 1500,
     website: 'https://scottweber.cz/cs/lokace/the-park-praha-4/',
-    photos: [{ id: 'cw_scott_weber_park_p1', url: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber The Park Chodov', isPrimary: true }],
+    photos: [],
     address: 'V Parku 2308/8',
     phone: '+420 222 352 111',
     email: 'thepark@scottweber.cz',
     zipCode: '148 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: false, from: null }, openSpace: { enabled: true, from: 5100 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Coworking The Park v Praze 4 Chodově — moderní kancelářský kampus.',
+    shortDescription: 'Coworking The Park v Praze 4 Chodově - moderní kancelářský kampus.',
   }),
   createCoworking('cw_scott_weber_praga_studios', 'Scott.Weber Praga Studios', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access'],
     capacity: 100,
     areaM2: 1500,
     website: 'https://scottweber.cz/cs/lokace/praga-studios-praha-8/',
-    photos: [{ id: 'cw_scott_weber_praga_studios_p1', url: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Praga Studios Karlín', isPrimary: true }],
+    photos: [],
     address: 'Pernerova 697/35',
     phone: '+420 723 244 537',
     email: 'hanzelka@scottweber.cz',
     zipCode: '186 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: false, from: null }, openSpace: { enabled: true, from: 5100 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Coworking Praga Studios v Karlíně, Praha 8 — profesionální podcast studio a servisované kanceláře.',
+    shortDescription: 'Coworking Praga Studios v Karlíně, Praha 8 - profesionální podcast studio a servisované kanceláře.',
   }),
   createCoworking('cw_scott_weber_andel', 'Scott.Weber Anděl Park', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking', '24h_access'],
     capacity: 100,
     areaM2: 1500,
     website: 'https://scottweber.cz/cs/lokace/andel-park-praha-5/',
-    photos: [{ id: 'cw_scott_weber_andel_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Scott.Weber Anděl Park', isPrimary: true }],
+    photos: [],
     address: 'Radlická 14/3201',
     phone: '+420 222 352 111',
     email: 'andel@scottweber.cz',
     zipCode: '150 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: false, from: null }, openSpace: { enabled: true, from: 5100 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Coworking Anděl Park na Smíchově, Praha 5 — u metra Anděl.',
+    shortDescription: 'Coworking Anděl Park na Smíchově, Praha 5 - u metra Anděl.',
   }),
   createCoworking('cw_mumraj', 'Mumraj', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'childcare', 'printer', 'reception'],
     capacity: 35,
     areaM2: 650,
   
-    photos: [{ id: 'cw_mumraj_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Mumraj', isPrimary: true }],
+    photos: [],
   
     address: 'Mezilesí 2058/6',
     phone: '+420 775 720 556',
@@ -637,34 +647,38 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 500,
   
-    photos: [{ id: 'cw_ponk_space_p1', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80', caption: 'Ponk Space', isPrimary: true }],
+    photos: [],
   
     address: 'Drtinova 10',
-    phone: '+420 176 766 539',
+    phone: '',
     email: 'dilna@ponk.space',
     zipCode: '150 00',
-    shortDescription: 'Ponk Space – komunitní dílna a makerspace pro tvůrce a designéry v Praze.',
+    shortDescription: 'Ponk Space - komunitní dílna a makerspace pro tvůrce a designéry v Praze.',
   }),
   createCoworking('cw_microsoft_coworking', 'Microsoft Coworking Space', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     website: 'https://blogs.msdn.microsoft.com/vyvojari/2019/02/07/vitejte-v-novem-microsoft-coworking-space-v-praze/',
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', '24h_access', 'reception'],
     capacity: 90,
     areaM2: 1400,
   
-    photos: [{ id: 'cw_microsoft_coworking_p1', url: 'https://learn.microsoft.com/en-us/media/open-graph-image.png', caption: 'Microsoft Coworking Space', isPrimary: true }],
+    photos: [],
   
     address: 'Vyskočilova 1561/4a',
-    phone: '+420 834 622 216',
+    phone: '',
     email: 'microsoftcoworkingspace@microsoft.onmicrosoft.com',
     zipCode: '140 00',
-    shortDescription: 'Microsoft Coworking Space – moderní pracovní prostor v kampusu Microsoftu v Praze.',
+    shortDescription: 'Microsoft Coworking Space - moderní pracovní prostor v kampusu Microsoftu v Praze.',
   }),
   createCoworking('cw_archihub', 'ArchiHUB', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'events'],
     capacity: 40,
     areaM2: 750,
   
-    photos: [{ id: 'cw_archihub_p1', url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80', caption: 'ArchiHUB', isPrimary: true }],
+    photos: [],
   
     address: 'Puškinovo nám. 681/3',
     phone: '+420 604 765 565',
@@ -679,13 +693,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 600,
   
-    photos: [{ id: 'cw_komunitni_centrum_jahoda_p1', url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80', caption: 'Komunitní rodinné centrum Jahoda Albertov', isPrimary: true }],
+    photos: [],
   
     address: 'Albertov 2059/7',
     phone: '+420 737 901 098',
     email: 'komunitni.centrum@jahoda.cz',
     zipCode: '128 00',
-    shortDescription: 'Komunitní centrum Jahoda Albertov – rodinný prostor s coworkingem pro pracující rodiče.',
+    shortDescription: 'Komunitní centrum Jahoda Albertov - rodinný prostor s coworkingem pro pracující rodiče.',
   }),
   createCoworking('cw_lamparna_lidicka', 'Lampárna Lidická', 'Praha', 'Praha', {
     website: 'https://lamparnalidicka.cz',
@@ -693,13 +707,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_lamparna_lidicka_p1', url: 'https://images.unsplash.com/photo-1572025442646-866d16c84a54?auto=format&fit=crop&w=800&q=80', caption: 'Lampárna Lidická', isPrimary: true }],
+    photos: [],
   
     address: 'Lidická 1200/53',
     phone: '+420 731 239 780',
     email: 'info@lamparnalidicka.cz',
     zipCode: '150 00',
-    shortDescription: 'Lampárna Lidická – komunitní prostor s coworkingem a kreativním programem v Praze 5.',
+    shortDescription: 'Lampárna Lidická - komunitní prostor s coworkingem a kreativním programem v Praze 5.',
   }),
   createCoworking('cw_meandr_revnice', 'Meandr Řevnice', 'Praha', 'Praha', {
     website: 'https://www.meandrrevnice.cz',
@@ -707,13 +721,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 15,
     areaM2: 350,
   
-    photos: [{ id: 'cw_meandr_revnice_p1', url: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80', caption: 'Meandr Řevnice', isPrimary: true }],
+    photos: [],
   
     address: 'Okružní 1233',
     phone: '+420 605 055 114',
     email: 'info@meandrrevnice.cz',
     zipCode: '252 30',
-    shortDescription: 'Meandr Řevnice – coworking a kreativní prostor u řeky Berounky.',
+    shortDescription: 'Meandr Řevnice - coworking a kreativní prostor u řeky Berounky.',
     services: 'Čtyři měsíční tarify podle počtu hodin (10/20/30/45 h), vstup 24/7, káva a čaj zdarma ke všem měsíčním tarifům, 50% sleva na zasedačku, slevy v podnicích CORSO, hodinový vstup bez smlouvy, první den zdarma (po předchozí domluvě), komunitní akce (společné obědy, filmové večery).',
     tariffs: [
       {
@@ -763,7 +777,7 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 776 214 588',
     email: 'office@kancelarebrevnov.cz',
     zipCode: '169 00',
-    shortDescription: 'Coworking33 – flexibilní pracovní prostor na Bílé Hoře v Praze 6.',
+    shortDescription: 'Coworking33 - flexibilní pracovní prostor na Bílé Hoře v Praze 6.',
   }),
   createCoworking('cw_clubco_praha', 'Clubco', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'events'],
@@ -771,7 +785,7 @@ export const coworkingsData: CoworkingSpace[] = [
     areaM2: 900,
     website: 'https://www.clubco.cz',
   
-    photos: [{ id: 'cw_clubco_praha_p1', url: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80', caption: 'Clubco', isPrimary: true }],
+    photos: [],
   
     address: 'Nupaky 148',
     phone: '+420 607 192 659',
@@ -791,23 +805,31 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 602 183 653',
     email: 'jakub.mojzisek@dumradost.cz',
     zipCode: '120 00',
-    shortDescription: 'Dům Radost – multifunkční prostor s coworkingem, kavárnou a kulturním programem na Vinohradech.',
+    shortDescription: 'Dům Radost - multifunkční prostor s coworkingem, kavárnou a kulturním programem na Vinohradech.',
   }),
   createCoworking('cw_salounova_vila', 'Šalounova vila', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     website: 'https://salounova-vila.odonata.cz/salounova-vila/',
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 35,
     areaM2: 650,
   
-    photos: [{ id: 'cw_salounova_vila_p1', url: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=800&q=80', caption: 'Šalounova vila', isPrimary: true }],
+    photos: [],
   
     address: 'Na Příkopě 583/15',
     phone: '+420 603 423 626',
     email: 'bara@odonata.cz',
     zipCode: '110 00',
-    shortDescription: 'Šalounova vila – jedinečný historický prostor pro práci a setkávání v Praze.',
+    shortDescription: 'Šalounova vila - jedinečný historický prostor pro práci a setkávání v Praze.',
   }),
   createCoworking('cw_jednacky_hradcanska', 'Jednačky Hradčanská', 'Praha', 'Praha', {
+    // Skryto z verejneho katalogu 2026-05-18.
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     website: 'https://www.jednackyhradcanska.anfas.cz',
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 30,
@@ -816,16 +838,16 @@ export const coworkingsData: CoworkingSpace[] = [
     photos: [{ id: 'cw_jednacky_hradcanska_p1', url: 'https://lh3.googleusercontent.com/sitesv/AA5AbUC2RpjcZunGIXEEbAtQCWX44Ij2nAAmmMNfGsfTRvutSaGS3iD4dV_AAkzCyFHC8GYhcWnTu_7dmGBwi8Alma06mV-Lcxsil4Z2G353qq8ECoBtD2nty_PcvufqGQ0eHcGPiDSd1nW4lGMwR3t2obnpAmMy0IBbuHB5J-Ehv8heB_U9DXKeAoux=w16383', caption: 'Jednačky Hradčanská', isPrimary: true }],
   
     address: 'Dejvická 308/1',
-    phone: '+420 177 658 962',
+    phone: '',
     zipCode: '160 00',
-    shortDescription: 'Jednačky Hradčanská – komunitní coworking zaměřený na rodiče a ženy podnikatelky.',
+    shortDescription: 'Jednačky Hradčanská - komunitní coworking zaměřený na rodiče a ženy podnikatelky.',
   }),
   createCoworking('cw_zenwork_palac_ara', 'Zenwork Palác ARA', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', '24h_access'],
     capacity: 45,
     areaM2: 800,
   
-    photos: [{ id: 'cw_zenwork_palac_ara_p1', url: 'https://images.unsplash.com/photo-1606836591695-4d58a73eba1e?auto=format&fit=crop&w=800&q=80', caption: 'Zenwork Palác ARA', isPrimary: true }],
+    photos: [],
   
     address: 'Perlová 371/5',
     phone: '+420 722 022 254',
@@ -858,7 +880,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 40,
     areaM2: 700,
   
-    photos: [{ id: 'cw_yottabe_praha_p1', url: 'https://images.unsplash.com/photo-1564069114553-7215e1ff1890?auto=format&fit=crop&w=800&q=80', caption: 'Yottabe', isPrimary: true }],
+    photos: [],
   
     address: 'Vinohradská 2396/184',
     phone: '+420 254 535 241',
@@ -870,7 +892,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'Yottabe Praha – sdílený prostor pro produktivní práci s kancelářským vybavením.',
+    shortDescription: 'Yottabe Praha - sdílený prostor pro produktivní práci s kancelářským vybavením.',
     website: 'https://www.yottabe.com',
   }),
   createCoworking('cw_wework_drn', 'Wework DRN', 'Praha', 'Praha', {
@@ -878,7 +900,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 60,
     areaM2: 1000,
   
-    photos: [{ id: 'cw_wework_drn_p1', url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80', caption: 'Wework DRN', isPrimary: true }],
+    photos: [],
   
     address: 'Národní 135/14',
     zipCode: '110 00',
@@ -890,52 +912,52 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 75,
     areaM2: 1200,
     website: 'https://www.spacesworks.com/cz/prague-cz/albatros/',
-    photos: [{ id: 'cw_spaces_albatros_p1', url: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80', caption: 'Spaces Albatros', isPrimary: true }],
+    photos: [],
     address: 'Na Perštýně 1',
     phone: '+420 222 191 111',
     email: 'info@spacesworks.com',
     zipCode: '110 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 200 }, openSpace: { enabled: true, from: 4500 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Spaces Albatros — servisované kanceláře a coworking na rohu Národní a Na Perštýně, Praha 1.',
+    shortDescription: 'Spaces Albatros - servisované kanceláře a coworking na rohu Národní a Na Perštýně, Praha 1.',
   }),
   createCoworking('cw_spaces_nile_house', 'Spaces Nile House', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning'],
     capacity: 80,
     areaM2: 1300,
     website: 'https://www.spacesworks.com/cz/prague-cz/nile-house/',
-    photos: [{ id: 'cw_spaces_nile_house_p1', url: 'https://images.unsplash.com/photo-1568992687947-868a62a9f521?auto=format&fit=crop&w=800&q=80', caption: 'Spaces Nile House', isPrimary: true }],
+    photos: [],
     address: 'Karolínská 654/2',
     phone: '+420 222 191 111',
     email: 'info@spacesworks.com',
     zipCode: '186 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 200 }, openSpace: { enabled: true, from: 4500 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Spaces Nile House v Karlíně — Praha 8, business district u Vltavy.',
+    shortDescription: 'Spaces Nile House v Karlíně - Praha 8, business district u Vltavy.',
   }),
   createCoworking('cw_spaces_parkview', 'Spaces Parkview', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking'],
     capacity: 80,
     areaM2: 1300,
     website: 'https://www.spacesworks.com/cz/prague-cz/parkview/',
-    photos: [{ id: 'cw_spaces_parkview_p1', url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80', caption: 'Spaces Parkview', isPrimary: true }],
+    photos: [],
     address: 'Pujmanové 1753/10a',
     phone: '+420 222 191 111',
     email: 'info@spacesworks.com',
     zipCode: '140 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 200 }, openSpace: { enabled: true, from: 4500 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Spaces Parkview na Pankráci — Praha 4, blízko metra Pankrác.',
+    shortDescription: 'Spaces Parkview na Pankráci - Praha 4, blízko metra Pankrác.',
   }),
   createCoworking('cw_spaces_smichoff', 'Spaces Smíchoff', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'locker', 'phone_booth', 'air_conditioning', 'parking'],
     capacity: 80,
     areaM2: 1300,
     website: 'https://www.spacesworks.com/cz/prague-cz/smichoff/',
-    photos: [{ id: 'cw_spaces_smichoff_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Spaces Smíchoff', isPrimary: true }],
+    photos: [],
     address: 'Plzeňská 3350/18',
     phone: '+420 222 191 111',
     email: 'info@spacesworks.com',
     zipCode: '150 00',
     prices: { hourly: { enabled: false, from: null }, dayPass: { enabled: true, from: 200 }, openSpace: { enabled: true, from: 4500 }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
-    shortDescription: 'Spaces Smíchoff — kancelářský komplex v Praze 5 Smíchově.',
+    shortDescription: 'Spaces Smíchoff - kancelářský komplex v Praze 5 Smíchově.',
   }),
   createCoworking('cw_moovin_space', 'Moovin Space', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
@@ -963,13 +985,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_praha_hygge_p1', url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=800&q=80', caption: 'Praha.Hygge', isPrimary: true }],
+    photos: [],
   
     address: 'Korunní 104',
     phone: '+420 734 820 856',
     email: 'ahoj@hygge.cz',
     zipCode: '101 00',
-    shortDescription: 'Praha.Hygge – útulné soukromé kanceláře a coworking ve vinohradském stylu.',
+    shortDescription: 'Praha.Hygge - útulné soukromé kanceláře a coworking ve vinohradském stylu.',
     website: 'https://praha.hygge.cz',
   }),
   createCoworking('cw_effectix_hub', 'Effectix Hub', 'Praha', 'Praha', {
@@ -984,14 +1006,14 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 727 862 717',
     email: 'klara.faiglova@effectix.com',
     zipCode: '101 00',
-    shortDescription: 'Effectix Hub – coworking a kreativní prostor v Praze 10 pro digitální profesionály.',
+    shortDescription: 'Effectix Hub - coworking a kreativní prostor v Praze 10 pro digitální profesionály.',
   }),
   createCoworking('cw_hasicarna', 'Komunitní centrum Hasičárna', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'events', 'printer'],
     capacity: 40,
     areaM2: 750,
   
-    photos: [{ id: 'cw_hasicarna_p1', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80', caption: 'Komunitní centrum Hasičárna', isPrimary: true }],
+    photos: [],
   
     address: 'K Lučinám 2591/23',
     phone: '+420 222 990 330',
@@ -1000,12 +1022,12 @@ export const coworkingsData: CoworkingSpace[] = [
     shortDescription: 'Komunitní centrum v bývalé hasičárně na Žižkově s coworkingem a kavárnou.',
     website: 'https://www.ulita.cz/hasicarna',
   }),
-  createCoworking('cw_coworking_idea_fair', 'Coworking Idea Fair – VŠE', 'Praha', 'Praha', {
+  createCoworking('cw_coworking_idea_fair', 'Coworking Idea Fair - VŠE', 'Praha', 'Praha', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'events'],
     capacity: 35,
     areaM2: 600,
   
-    photos: [{ id: 'cw_coworking_idea_fair_p1', url: 'https://coworking.vse.cz/wp-content/themes/vse-redesigned/dist/img/logo/logo-horizontal-cs-square-01.png', caption: 'Coworking Idea Fair – VŠE', isPrimary: true }],
+    photos: [{ id: 'cw_coworking_idea_fair_p1', url: 'https://coworking.vse.cz/wp-content/themes/vse-redesigned/dist/img/logo/logo-horizontal-cs-square-01.png', caption: 'Coworking Idea Fair - VŠE', isPrimary: true }],
   
     address: 'nám. Winstona Churchilla 4',
     phone: '+420 366 793 375',
@@ -1035,30 +1057,37 @@ export const coworkingsData: CoworkingSpace[] = [
     shortDescription: 'Komunitní coworkingový prostor v Praze s přátelskou atmosférou.',
   }),
   createCoworking('cw_impact_hub_praha_smichov', 'Impact Hub Praha D10 (Smíchov)', 'Praha', 'Praha', {
+    // D10 je OTEVRENY, je to hlavni prazska pobocka Impact Hubu. Potvrdil vlastnik
+    // 3. 11. 2026. Od 7. 7. 2026 byl omylem schovany pres CoworkingEdit s poznamkou
+    // o uzavreni; zavrena je pobocka K10 Vinohrady (nize), ne tahle.
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'events', 'phone_booth', 'air_conditioning'],
     capacity: 100,
     areaM2: 1400,
     website: 'https://impacthub.cz/praha/',
-    photos: [{ id: 'cw_impact_hub_praha_smichov_p1', url: 'https://images.unsplash.com/photo-1606836591695-4d58a73eba1e?auto=format&fit=crop&w=800&q=80', caption: 'Impact Hub Praha Smíchov (D10)', isPrimary: true }],
+    photos: [],
     address: 'Drtinova 557/10',
     phone: '+420 777 446 446',
     email: 'praha@impacthub.cz',
     zipCode: '150 00',
     prices: { hourly: { enabled: true, from: 120 }, dayPass: { enabled: true, from: 500 }, openSpace: { enabled: true, from: 2990 }, fixDesk: { enabled: true, from: 4990 }, office: { enabled: false, from: null } },
-    shortDescription: 'Impact Hub D10 na Smíchově — komunitní coworking a impact accelerator v Praze 5.',
+    shortDescription: 'Impact Hub D10 na Smíchově - komunitní coworking a impact accelerator v Praze 5.',
   }),
   createCoworking('cw_impact_hub_praha_vinohrady', 'Impact Hub Praha K10 (Vinohrady)', 'Praha', 'Praha', {
+    // Pobocka K10 Vinohrady je uzavrena (CLAUDE.md).
+    // Zavrenost patri do statickych dat: kdyz vypadne DB, prepis z CoworkingEdit se neaplikuje
+    // a podnik by se bez tohoto radku vratil do verejneho katalogu.
+    isActive: false,
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'events', 'phone_booth', 'air_conditioning'],
     capacity: 80,
     areaM2: 1100,
     website: 'https://impacthub.cz/praha/',
-    photos: [{ id: 'cw_impact_hub_praha_vinohrady_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Impact Hub Praha Vinohrady (K10)', isPrimary: true }],
+    photos: [],
     address: 'Koperníkova 2204/10',
     phone: '+420 777 446 446',
     email: 'praha@impacthub.cz',
     zipCode: '120 00',
     prices: { hourly: { enabled: true, from: 120 }, dayPass: { enabled: true, from: 500 }, openSpace: { enabled: true, from: 2990 }, fixDesk: { enabled: true, from: 4990 }, office: { enabled: false, from: null } },
-    shortDescription: 'Impact Hub K10 na Vinohradech — druhá pražská pobočka Impact Hub, Praha 2.',
+    shortDescription: 'Impact Hub K10 na Vinohradech - druhá pražská pobočka Impact Hub, Praha 2.',
   }),
   createCoworking('cw_impact_hub_brno', 'Impact Hub Brno', 'Brno', 'Jihomoravský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', 'events'],
@@ -1066,7 +1095,7 @@ export const coworkingsData: CoworkingSpace[] = [
     areaM2: 1100,
     website: 'https://www.impacthub.cz',
   
-    photos: [{ id: 'cw_impact_hub_brno_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Impact Hub Brno', isPrimary: true }],
+    photos: [],
   
     address: 'Cyrilská 7',
     phone: '+420 775 201 067',
@@ -1086,7 +1115,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 50,
     areaM2: 900,
   
-    photos: [{ id: 'cw_brain_farm_p1', url: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=800&q=80', caption: 'Brain Farm', isPrimary: true }],
+    photos: [],
   
     address: 'Moravské nám. 4',
     zipCode: '602 00',
@@ -1104,7 +1133,7 @@ export const coworkingsData: CoworkingSpace[] = [
     address: 'Josefská 7',
     phone: '+420 737 130 131',
     zipCode: '602 00',
-    shortDescription: 'EDUnesto – vzdělávací a coworkingový prostor v centru Brna.',
+    shortDescription: 'EDUnesto - vzdělávací a coworkingový prostor v centru Brna.',
   }),
   createCoworking('cw_branta_workspace', 'Branta Workspace', 'Brno', 'Jihomoravský kraj', {
     website: 'https://www.branta.cz',
@@ -1125,7 +1154,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 45,
     areaM2: 800,
 
-    photos: [{ id: 'cw_cowo_brno_p1', url: 'https://images.unsplash.com/photo-1547496502-affa22d38842?auto=format&fit=crop&w=800&q=80', caption: 'Cowo Brno', isPrimary: true }],
+    photos: [],
 
     address: 'Moravské nám. 3',
     zipCode: '602 00',
@@ -1141,9 +1170,9 @@ export const coworkingsData: CoworkingSpace[] = [
       sun: '08:00-21:00',
     },
     shortDescription: 'Útulný sdílený coworking přímo na Moravském náměstí v centru Brna, otevřený 7 dní v týdnu.',
-    description: 'Cowo Brno je útulný sdílený coworking na Moravském náměstí 3 v samém centru Brna. Nabízí možnost pracovat bez členství i jednorázový pronájem místa, kuchyňku, zasedačku k pronájmu a relax zónu. Otevřeno Po–Čt 8:00–22:00 a Pá–Ne 8:00–21:00.',
+    description: 'Cowo Brno je útulný sdílený coworking na Moravském náměstí 3 v samém centru Brna. Nabízí možnost pracovat bez členství i jednorázový pronájem místa, kuchyňku, zasedačku k pronájmu a relax zónu. Otevřeno Po-Čt 8:00-22:00 a Pá-Ne 8:00-21:00.',
     website: 'https://www.cowobrno.cz',
-    services: 'Coworking bez členství s jednorázovým pronájmem pracovního místa, pronájem zasedací místnosti (konferenční místnost pro 8 osob), pronájem školicí/přednáškové místnosti (12–20 osob), kuchyňka s nápoji, relax zóna, Wi-Fi a prezentační technika (projektor, flipchart) v ceně zasedačky. Otevřeno 7 dní v týdnu.',
+    services: 'Coworking bez členství s jednorázovým pronájmem pracovního místa, pronájem zasedací místnosti (konferenční místnost pro 8 osob), pronájem školicí/přednáškové místnosti (12-20 osob), kuchyňka s nápoji, relax zóna, Wi-Fi a prezentační technika (projektor, flipchart) v ceně zasedačky. Otevřeno 7 dní v týdnu.',
     tariffs: [
       {
         id: 'cowo_brno_day',
@@ -1159,7 +1188,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Hodinový vstup',
         price: 99,
         period: 'hour',
-        description: 'Hodinové použití coworkingu — ideální na krátkou práci v centru Brna.',
+        description: 'Hodinové použití coworkingu - ideální na krátkou práci v centru Brna.',
         bookingUrl: 'https://www.cowobrno.cz/en/',
       },
     ],
@@ -1180,7 +1209,7 @@ export const coworkingsData: CoworkingSpace[] = [
         type: 'meeting_room',
         capacity: 20,
         pricePerHour: 390,
-        description: 'Školicí / přednášková místnost pro 12–16 osob u stolu nebo až 20 osob v divadelním uspořádání. Cena od 390 Kč/hod bez DPH.',
+        description: 'Školicí / přednášková místnost pro 12-16 osob u stolu nebo až 20 osob v divadelním uspořádání. Cena od 390 Kč/hod bez DPH.',
         amenities: ['wifi', 'projector', 'whiteboard'],
         bookingUrl: 'https://www.cowobrno.cz/en/presentation-room/',
       },
@@ -1191,7 +1220,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 35,
     areaM2: 650,
 
-    photos: [{ id: 'cw_kumst_p1', url: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=80', caption: 'KUMST', isPrimary: true }],
+    photos: [],
 
     address: 'Údolní 495/19',
     zipCode: '602 00',
@@ -1214,16 +1243,16 @@ export const coworkingsData: CoworkingSpace[] = [
       office:    { enabled: false, from: null },
     },
     shortDescription: 'Kreativní hub v centru Brna s coworkingem ve 2. patře, FabLabem a dílnou s 3D tiskárnami a laserovými řezačkami.',
-    description: 'KUMST je kreativní hub v centru Brna provozovaný JIC. Coworkingové prostory se nachází ve 2. patře budovy A, doplněné o FabLab s 3D tiskárnami, laserovými řezačkami a programovatelnými šicími a vyšívacími stroji, plus dílnu se základním nářadím. K dispozici je i kuchyňka s kávovarem od lokální pražírny. Recepce otevřena Po–Pá 8:30–16:00.',
+    description: 'KUMST je kreativní hub v centru Brna provozovaný JIC. Coworkingové prostory se nachází ve 2. patře budovy A, doplněné o FabLab s 3D tiskárnami, laserovými řezačkami a programovatelnými šicími a vyšívacími stroji, plus dílnu se základním nářadím. K dispozici je i kuchyňka s kávovarem od lokální pražírny. Recepce otevřena Po-Pá 8:30-16:00.',
     website: 'https://www.kumstbrno.cz',
-    services: 'Coworking s denním vstupem, pronájem zasedacích místností (1–10 osob, 19–23 m²) s projektorem i bez, FabLab s 3D tiskárnami a laserovými řezačkami, dílna s nářadím, programovatelné šicí stroje, pronájem ateliérů a kanceláří (10 hodin zasedačky zdarma jako bonus), kavárna s kávou od lokální pražírny, komunitní eventy pro KKO (kulturní a kreativní odvětví).',
+    services: 'Coworking s denním vstupem, pronájem zasedacích místností (1-10 osob, 19-23 m²) s projektorem i bez, FabLab s 3D tiskárnami a laserovými řezačkami, dílna s nářadím, programovatelné šicí stroje, pronájem ateliérů a kanceláří (10 hodin zasedačky zdarma jako bonus), kavárna s kávou od lokální pražírny, komunitní eventy pro KKO (kulturní a kreativní odvětví).',
     tariffs: [
       {
         id: 'kumst_day_pass',
         name: 'Day Pass',
         price: 200,
         period: 'day',
-        description: 'Denní vstup do coworkingového prostoru v 2. patře. Čipová karta, přístup v otevírací době recepce Po–Pá 8:30–16:00.',
+        description: 'Denní vstup do coworkingového prostoru v 2. patře. Čipová karta, přístup v otevírací době recepce Po-Pá 8:30-16:00.',
         bookingUrl: 'https://www.kumstbrno.cz/prostory/',
       },
       {
@@ -1273,7 +1302,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 50,
     areaM2: 900,
   
-    photos: [{ id: 'cw_clubco_brno_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Clubco', isPrimary: true }],
+    photos: [],
   
     address: 'Vlněná 5',
     phone: '+420 730 550 055',
@@ -1295,11 +1324,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_coworking_na_paluby_p1', url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80', caption: 'Coworking na Palubě', isPrimary: true }],
+    photos: [],
   
     address: 'Příční 4',
     zipCode: '603 00',
-    shortDescription: 'Coworking na Palubě – sdílený pracovní prostor v centru Brna.',
+    shortDescription: 'Coworking na Palubě - sdílený pracovní prostor v centru Brna.',
   }),
   createCoworking('cw_jic_cowork_brno', 'JIC cowork Brno', 'Brno', 'Jihomoravský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception'],
@@ -1321,7 +1350,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_simpl_kancl_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Simpl Kancl', isPrimary: true }],
+    photos: [],
   
     address: 'V Újezdech 569/7',
     phone: '+420 721 446 618',
@@ -1334,12 +1363,12 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 15,
     areaM2: 300,
   
-    photos: [{ id: 'cw_minicowork_lemur_p1', url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80', caption: 'Minicowork Lemur', isPrimary: true }],
+    photos: [],
   
     address: 'nám. 28. dubna 36',
     phone: '+420 666 666 666',
     zipCode: '635 00',
-    shortDescription: 'Mini coworking s dětskou herničkou – pracujte, zatímco vaše děti si bezpečně hrají.',
+    shortDescription: 'Mini coworking s dětskou herničkou - pracujte, zatímco vaše děti si bezpečně hrají.',
     website: 'http://minicowork.cz',
   }),
   createCoworking('cw_impact_hub_ostrava', 'Impact Hub Ostrava', 'Ostrava', 'Moravskoslezský kraj', {
@@ -1347,7 +1376,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 60,
     areaM2: 1000,
 
-    photos: [{ id: 'cw_impact_hub_ostrava_p1', url: 'https://images.unsplash.com/photo-1572025442646-866d16c84a54?auto=format&fit=crop&w=800&q=80', caption: 'Impact Hub Ostrava', isPrimary: true }],
+    photos: [],
 
     address: 'Sokolská třída 1263/24',
     zipCode: '702 00',
@@ -1362,8 +1391,8 @@ export const coworkingsData: CoworkingSpace[] = [
       sat: 'Zavřeno',
       sun: 'Zavřeno',
     },
-    shortDescription: 'Impact Hub Ostrava — místo pro inovátory a podnikatele v centru města, s kavárnou a prostorem pro děti.',
-    description: 'Impact Hub Ostrava je coworking, kancelářské prostory a komunita pro podnikatele v centru Ostravy na Sokolské třídě. Součástí je rychlé wifi, tiskárna, kuchyňka, kavárna/restaurace, zasedací místnosti k pronájmu (od 250 Kč/hod), relaxační zóna a baby-friendly prostor s hračkami a knihami pro děti. Otevřeno Po–Pá 7:30–17:30, členové mají přístup 24/7.',
+    shortDescription: 'Impact Hub Ostrava - místo pro inovátory a podnikatele v centru města, s kavárnou a prostorem pro děti.',
+    description: 'Impact Hub Ostrava je coworking, kancelářské prostory a komunita pro podnikatele v centru Ostravy na Sokolské třídě. Součástí je rychlé wifi, tiskárna, kuchyňka, kavárna/restaurace, zasedací místnosti k pronájmu (od 250 Kč/hod), relaxační zóna a baby-friendly prostor s hračkami a knihami pro děti. Otevřeno Po-Pá 7:30-17:30, členové mají přístup 24/7.',
     hasEventSpace: true,
     venueTypes: ['meeting', 'workshop', 'conference', 'teambuilding'],
     website: 'https://impacthub.cz/ostrava',
@@ -1430,7 +1459,7 @@ export const coworkingsData: CoworkingSpace[] = [
         type: 'event_space',
         capacity: 80,
         pricePerHour: 0,
-        description: 'Multifunkční event prostor pro konference a větší akce. Večerní pronájem (17:30–22:00) od 4 600 Kč. Cena celodenního pronájmu na vyžádání.',
+        description: 'Multifunkční event prostor pro konference a větší akce. Večerní pronájem (17:30-22:00) od 4 600 Kč. Cena celodenního pronájmu na vyžádání.',
         amenities: ['wifi', 'projector', 'air_conditioning'],
         bookingUrl: 'https://www.hubostrava.cz/en/space-rental/catalog/',
       },
@@ -1442,7 +1471,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 45,
     areaM2: 800,
   
-    photos: [{ id: 'cw_clubco_ostrava_p1', url: 'https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80', caption: 'Clubco', isPrimary: true }],
+    photos: [],
   
     address: '28. října 3346/91',
     phone: '+420 702 033 219',
@@ -1464,12 +1493,12 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 600,
   
-    photos: [{ id: 'cw_fajna_dilna_p1', url: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=800&q=80', caption: 'Fajna dilna', isPrimary: true }],
+    photos: [],
   
     address: 'Sokolská třída 581/1',
     phone: '+420 236 100 081',
     zipCode: '702 00',
-    shortDescription: 'Fajna dilna – první otevřená dílna v Ostravě s 5 plně vybavenými workshopy.',
+    shortDescription: 'Fajna dilna - první otevřená dílna v Ostravě s 5 plně vybavenými workshopy.',
   }),
   createCoworking('cw_mamahub_koutek_sveta', 'Mamahub Koutek světa', 'Ostrava', 'Moravskoslezský kraj', {
     website: 'https://www.kouteksveta.cz',
@@ -1477,19 +1506,19 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_mamahub_koutek_sveta_p1', url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80', caption: 'Mamahub Koutek světa', isPrimary: true }],
+    photos: [],
   
     address: 'Zámecká 480/9',
     phone: '+420 254 535 241',
     zipCode: '702 00',
-    shortDescription: 'Mamahub Koutek světa – coworking s hlídáním dětí pro pracující rodiče v Ostravě.',
+    shortDescription: 'Mamahub Koutek světa - coworking s hlídáním dětí pro pracující rodiče v Ostravě.',
   }),
   createCoworking('cw_hnizdo_ostrava', 'Hnízdo', 'Ostrava', 'Moravskoslezský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_hnizdo_ostrava_p1', url: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=800&q=80', caption: 'Hnízdo', isPrimary: true }],
+    photos: [],
   
     address: 'Střelniční 75/8',
     phone: '+420 734 143 500',
@@ -1503,13 +1532,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 380,
   
-    photos: [{ id: 'cw_ostrava_hygge_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Ostrava.Hygge', isPrimary: true }],
+    photos: [],
   
     address: 'Stodolní 16',
     phone: '+420 734 820 585',
     email: 'ostrava@hygge.cz',
     zipCode: '702 00',
-    shortDescription: 'Ostrava.Hygge – soukromé kanceláře, coworking a zasedačky v centru Ostravy.',
+    shortDescription: 'Ostrava.Hygge - soukromé kanceláře, coworking a zasedačky v centru Ostravy.',
     website: 'https://ostrava.hygge.cz',
   }),
   createCoworking('cw_cowo_cb', 'Cowo CB', 'České Budějovice', 'Jihočeský kraj', {
@@ -1538,25 +1567,25 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 724 771 027',
     zipCode: '370 01',
     shortDescription: 'Moderní coworking ve strategické poloze v Českých Budějovicích.',
-    services: 'Tři zasedací místnosti pro 4–8 osob (Klubovna až 20 osob), v ceně flipchart, projektor nebo velkoplošná TV, kvalitní Wi-Fi, bezbariérový přístup, výtah a snadné parkování. Možnost zajištění cateringu / coffee break. Sleva při pravidelném pronájmu, neziskovým organizacím 20% sleva na jednorázové pronájmy.',
+    services: 'Tři zasedací místnosti pro 4-8 osob (Klubovna až 20 osob), v ceně flipchart, projektor nebo velkoplošná TV, kvalitní Wi-Fi, bezbariérový přístup, výtah a snadné parkování. Možnost zajištění cateringu / coffee break. Sleva při pravidelném pronájmu, neziskovým organizacím 20% sleva na jednorázové pronájmy.',
     rooms: [
       {
         id: 'r51_zasedacka_4',
-        name: 'Zasedačka 1–4 osoby',
+        name: 'Zasedačka 1-4 osoby',
         type: 'meeting_room',
         capacity: 4,
         pricePerHour: 182,
-        description: 'Útulná zasedačka pro malé schůzky, 1–4 osoby. Cena 150 Kč bez DPH (182 Kč s DPH) za hodinu. V ceně flipchart, projektor nebo velkoplošná TV.',
+        description: 'Útulná zasedačka pro malé schůzky, 1-4 osoby. Cena 150 Kč bez DPH (182 Kč s DPH) za hodinu. V ceně flipchart, projektor nebo velkoplošná TV.',
         amenities: ['wifi', 'projector', 'whiteboard'],
         bookingUrl: 'https://www.riegrova51.cz/pronajem/zasedaci-mistnosti/',
       },
       {
         id: 'r51_zasedacka_8',
-        name: 'Zasedačka 5–8 osob',
+        name: 'Zasedačka 5-8 osob',
         type: 'meeting_room',
         capacity: 8,
         pricePerHour: 242,
-        description: 'Větší zasedačka pro 5–8 osob, ideální pro týmové porady a školení. Cena 200 Kč bez DPH (242 Kč s DPH) za hodinu.',
+        description: 'Větší zasedačka pro 5-8 osob, ideální pro týmové porady a školení. Cena 200 Kč bez DPH (242 Kč s DPH) za hodinu.',
         amenities: ['wifi', 'projector', 'whiteboard'],
         bookingUrl: 'https://www.riegrova51.cz/pronajem/zasedaci-mistnosti/',
       },
@@ -1577,10 +1606,10 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_coworking_vste_p1', url: 'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=800&q=80', caption: 'Coworking VŠTE', isPrimary: true }],
+    photos: [],
   
     address: 'Kněžská 5',
-    phone: '+420 177 655 448',
+    phone: '',
     zipCode: '370 01',
     shortDescription: 'Coworking na Vysoké škole technické a ekonomické v Českých Budějovicích.',
     website: 'https://www.coworkingvste.cz',
@@ -1620,7 +1649,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_coworking_tchk_p1', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80', caption: 'Coworking TCHK', isPrimary: true }],
+    photos: [],
   
     address: 'Eliščino nábřeží 842',
     zipCode: '500 02',
@@ -1646,7 +1675,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 40,
     areaM2: 700,
   
-    photos: [{ id: 'cw_cowork_cityhub_jihlava_p1', url: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=800&q=80', caption: 'COWORK:S CityHUB Jihlava', isPrimary: true }],
+    photos: [],
   
     address: 'Úzká 1',
     phone: '+420 605 933 807',
@@ -1659,7 +1688,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'CityHUB Jihlava – flexibilní coworking v centru krajského města Vysočiny.',
+    shortDescription: 'CityHUB Jihlava - flexibilní coworking v centru krajského města Vysočiny.',
     website: 'https://www.hubjihlava.cz',
   }),
   createCoworking('cw_yottabe_jihlava', 'Yottabe Space', 'Jihlava', 'Kraj Vysočina', {
@@ -1667,7 +1696,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_yottabe_jihlava_p1', url: 'https://images.unsplash.com/photo-1572025442646-866d16c84a54?auto=format&fit=crop&w=800&q=80', caption: 'Yottabe Space', isPrimary: true }],
+    photos: [],
   
     address: 'Matky Boží 1186/1',
     phone: '+420 725 165 283',
@@ -1681,7 +1710,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_kanov_p1', url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80', caption: 'Kanov', isPrimary: true }],
+    photos: [],
   
     address: 'Závodní 278',
     zipCode: '360 18',
@@ -1693,7 +1722,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 35,
     areaM2: 650,
   
-    photos: [{ id: 'cw_lipo_ink_p1', url: 'https://images.unsplash.com/photo-1416339134316-0e91dc9ded92?auto=format&fit=crop&w=800&q=80', caption: 'Lipo.ink', isPrimary: true }],
+    photos: [],
   
     address: 'U Jezu 525/4',
     phone: '+420 216 779 420',
@@ -1707,13 +1736,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_teamwork_p1', url: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=800&q=80', caption: 'TeamWork', isPrimary: true }],
+    photos: [],
   
     address: 'náměstí Dr. E. Beneše 23',
     phone: '+420 777 771 715',
     email: 'info@coworking-liberec.cz',
     zipCode: '460 01',
-    shortDescription: 'TeamWork Liberec – coworking v centru Liberce s vysokými stropy a designovým interiérem.',
+    shortDescription: 'TeamWork Liberec - coworking v centru Liberce s vysokými stropy a designovým interiérem.',
     website: 'https://coworking-liberec.cz',
   }),
   createCoworking('cw_hub_mb', 'Hub MB', 'Mladá Boleslav', 'Středočeský kraj', {
@@ -1724,10 +1753,10 @@ export const coworkingsData: CoworkingSpace[] = [
     photos: [{ id: 'cw_hub_mb_p1', url: 'https://hubmb.cz/wp-content/uploads/2026/03/AI-olympiada_partneri.jpg', caption: 'Hub MB', isPrimary: true }],
   
     address: 'tř. Václava Klementa 601/13',
-    phone: '+420 177 376 933',
+    phone: '',
     email: 'info@mail.com',
     zipCode: '293 01',
-    shortDescription: 'HUB MB – komunita a coworking v centru Mladé Boleslavi pro pozitivní změnu regionu.',
+    shortDescription: 'HUB MB - komunita a coworking v centru Mladé Boleslavi pro pozitivní změnu regionu.',
     website: 'https://hubmb.cz',
   }),
   createCoworking('cw_vault_42', 'Vault 42', 'Olomouc', 'Olomoucký kraj', {
@@ -1755,7 +1784,7 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 604 539 064',
     email: 'makame@coworkingolomouc.cz',
     zipCode: '779 00',
-    shortDescription: 'Coworking Olomouc – sdílené kanceláře v centru Olomouce s komunitní atmosférou.',
+    shortDescription: 'Coworking Olomouc - sdílené kanceláře v centru Olomouce s komunitní atmosférou.',
     website: 'https://www.coworkingolomouc.cz',
   }),
   createCoworking('cw_telegraph_hub', 'Telegraph Hub', 'Olomouc', 'Olomoucký kraj', {
@@ -1763,7 +1792,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_telegraph_hub_p1', url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=800&q=80', caption: 'Telegraph Hub', isPrimary: true }],
+    photos: [],
   
     address: 'Jungmannova 800/3',
     phone: '+420 734 854 774',
@@ -1784,13 +1813,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_ohub_p1', url: 'https://images.unsplash.com/photo-1606836591695-4d58a73eba1e?auto=format&fit=crop&w=800&q=80', caption: 'Ohub', isPrimary: true }],
+    photos: [],
   
     address: 'Wellnerova 1215/1',
     phone: '+420 773 636 361',
     email: 'my@ohub.cz',
     zipCode: '779 00',
-    shortDescription: 'OHUB – kanceláře, zasedačky a coworking v moderním BEA Centru Olomouc.',
+    shortDescription: 'OHUB - kanceláře, zasedačky a coworking v moderním BEA Centru Olomouc.',
     website: 'https://ohub.cz',
   }),
   createCoworking('cw_element_coworking', 'Element Coworking', 'Olomouc', 'Olomoucký kraj', {
@@ -1798,13 +1827,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_element_coworking_p1', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80', caption: 'Element Coworking', isPrimary: true }],
+    photos: [],
   
     address: '17. listopadu 1230/8a',
-    phone: '+420 177 660 318',
+    phone: '',
     email: 'element@upol.cz',
     zipCode: '779 00',
-    shortDescription: 'Element Coworking v Envelopa Hubu – sdílený prostor Univerzity Palackého v Olomouci.',
+    shortDescription: 'Element Coworking v Envelopa Hubu - sdílený prostor Univerzity Palackého v Olomouci.',
     website: 'https://www.elementcoworking.cz',
   }),
   createCoworking('cw_freework_envelopa', 'Freework Envelopa', 'Olomouc', 'Olomoucký kraj', {
@@ -1847,12 +1876,12 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_druzstvo_coworking_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Družstvo: Coworking v Domě služeb', isPrimary: true }],
+    photos: [],
   
     address: 'Palackého 68',
     phone: '+420 777 591 517',
     zipCode: '530 01',
-    shortDescription: 'Družstvo – komunitní coworking v Domě služeb v centru Pardubic.',
+    shortDescription: 'Družstvo - komunitní coworking v Domě služeb v centru Pardubic.',
   }),
   createCoworking('cw_sit_port', 'SIT Port', 'Plzeň', 'Plzeňský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception'],
@@ -1865,7 +1894,7 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 378 035 541',
     email: 'sitport@plzen.eu',
     zipCode: '301 00',
-    shortDescription: 'SIT Port Cowork v TechTower – inovační hub pro tech komunitu v Plzni.',
+    shortDescription: 'SIT Port Cowork v TechTower - inovační hub pro tech komunitu v Plzni.',
     website: 'https://sitport.cz',
   }),
   createCoworking('cw_techheaven_hub', 'TechHeaven HUB', 'Plzeň', 'Plzeňský kraj', {
@@ -1874,24 +1903,24 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 40,
     areaM2: 700,
   
-    photos: [{ id: 'cw_techheaven_hub_p1', url: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=80', caption: 'TechHeaven HUB', isPrimary: true }],
+    photos: [],
   
     address: 'Rooseveltova 16',
     phone: '+420 422 480 131',
     email: 'hub@techheaven.org',
     zipCode: '301 00',
-    shortDescription: 'TechHeaven HUB – technologický hub a coworking pro inovátory v Plzni.',
+    shortDescription: 'TechHeaven HUB - technologický hub a coworking pro inovátory v Plzni.',
   }),
   createCoworking('cw_kolektiv_hub', 'Kolektiv Hub', 'Plzeň', 'Plzeňský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 35,
     areaM2: 650,
   
-    photos: [{ id: 'cw_kolektiv_hub_p1', url: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=800&q=80', caption: 'Kolektiv Hub', isPrimary: true }],
+    photos: [],
   
     address: 'Kopeckého sady 329',
     zipCode: '301 00',
-    shortDescription: 'Kolektiv Hub – coworking v zelených Kopeckého sadech v centru Plzně.',
+    shortDescription: 'Kolektiv Hub - coworking v zelených Kopeckého sadech v centru Plzně.',
     website: 'https://www.kolektivhub.cz',
   }),
   createCoworking('cw_strom_offices', 'Strom Offices', 'Plzeň', 'Plzeňský kraj', {
@@ -1899,7 +1928,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 40,
     areaM2: 700,
   
-    photos: [{ id: 'cw_strom_offices_p1', url: 'https://images.unsplash.com/photo-1573167243872-43c6433b9d40?auto=format&fit=crop&w=800&q=80', caption: 'Strom Offices', isPrimary: true }],
+    photos: [],
   
     address: 'Koželužská 3034/1',
     phone: '+420 377 421 636',
@@ -1912,7 +1941,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'STROM offices – chytrá budova s coworkingem, parkováním a 24/7 přístupem v Plzni.',
+    shortDescription: 'STROM offices - chytrá budova s coworkingem, parkováním a 24/7 přístupem v Plzni.',
     website: 'https://www.strom-offices.cz',
   }),
   createCoworking('cw_bic_plzen', 'BIC', 'Plzeň', 'Plzeňský kraj', {
@@ -1920,7 +1949,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 50,
     areaM2: 900,
   
-    photos: [{ id: 'cw_bic_plzen_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'BIC', isPrimary: true }],
+    photos: [],
   
     address: 'Riegrova 1',
     phone: '+420 377 235 379',
@@ -1942,24 +1971,24 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 35,
     areaM2: 650,
   
-    photos: [{ id: 'cw_hub_hax_p1', url: 'https://images.unsplash.com/photo-1572025442646-866d16c84a54?auto=format&fit=crop&w=800&q=80', caption: 'hub HAX', isPrimary: true }],
+    photos: [],
   
     address: 'Dlouhá 497',
     zipCode: '760 01',
-    shortDescription: 'HAX – kreativní hub pro designery, marketéry a digitální profesionály ve Zlíně.',
+    shortDescription: 'HAX - kreativní hub pro designery, marketéry a digitální profesionály ve Zlíně.',
   }),
   createCoworking('cw_zlin_hygge', 'Zlin.Hygge', 'Zlín', 'Zlínský kraj', {
     amenities: ['wifi', 'kitchen', 'cafe', 'printer'],
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_zlin_hygge_p1', url: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=800&q=80', caption: 'Zlin.Hygge', isPrimary: true }],
+    photos: [],
   
     address: 'Štefánikova 5497',
     phone: '+420 731 410 092',
     email: 'ahoj@hygge.cz',
     zipCode: '760 01',
-    shortDescription: 'Zlín.Hygge – flexibilní kanceláře a coworking v centru Zlína.',
+    shortDescription: 'Zlín.Hygge - flexibilní kanceláře a coworking v centru Zlína.',
     website: 'https://zlin.hygge.cz',
   }),
   createCoworking('cw_retreat_beskydy', 'Retreat.cz', 'Beskydy', 'Moravskoslezský kraj', {
@@ -1970,10 +1999,10 @@ export const coworkingsData: CoworkingSpace[] = [
     photos: [{ id: 'cw_retreat_beskydy_p1', url: 'http://www.retreat.cz/obrazky/preview.png', caption: 'Retreat.cz', isPrimary: true }],
   
     address: 'Hlavní 162',
-    phone: '+420 126 636 527',
+    phone: '',
     email: '&#108;&#101;&#110;&#107;&#97;&#64;&#112;&#97;&#112;&#114;&#111;&#107;&#46;&#99;&#122;',
     zipCode: '739 14',
-    shortDescription: 'Retreat.cz – klidný coworking a ubytování v inspirativním prostředí Beskyd.',
+    shortDescription: 'Retreat.cz - klidný coworking a ubytování v inspirativním prostředí Beskyd.',
     website: 'https://retreat.cz',
   }),
   createCoworking('cw_coworking_bobr', 'CoWorking BoBr', 'Brandýs nad Labem', 'Středočeský kraj', {
@@ -1982,13 +2011,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_coworking_bobr_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'CoWorking BoBr', isPrimary: true }],
+    photos: [],
   
     address: 'Masarykovo náměstí 1',
     phone: '+420 774 220 444',
     email: 'klara@coworkingbobr.cz',
     zipCode: '250 01',
-    shortDescription: 'CoWorking BoBr – sdílená kancelář v Brandýse nad Labem-Staré Boleslavi.',
+    shortDescription: 'CoWorking BoBr - sdílená kancelář v Brandýse nad Labem-Staré Boleslavi.',
   }),
   createCoworking('cw_coworking_cesky_tesin', 'Co-working Český Těšín', 'Český Těšín', 'Moravskoslezský kraj', {
     website: 'https://www.facebook.com/coworkvtesine/',
@@ -1996,11 +2025,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 380,
   
-    photos: [{ id: 'cw_coworking_cesky_tesin_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Co-working Český Těšín', isPrimary: true }],
+    photos: [],
   
     address: 'Hlavní třída 130',
     zipCode: '737 01',
-    shortDescription: 'Co-working Český Těšín – sdílená kancelář v pohraničním městě na hranici s Polskem.',
+    shortDescription: 'Co-working Český Těšín - sdílená kancelář v pohraničním městě na hranici s Polskem.',
   }),
   createCoworking('cw_cowo_libre', 'Cowo Libre', 'Frýdek-Místek', 'Moravskoslezský kraj', {
     website: 'https://www.facebook.com/events/1151358466033850/1151358469367183',
@@ -2008,11 +2037,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_cowo_libre_p1', url: 'https://images.unsplash.com/photo-1527192491265-7e15c55b1ed2?auto=format&fit=crop&w=800&q=80', caption: 'Cowo Libre', isPrimary: true }],
+    photos: [],
   
     address: 'Palackého 1279',
     zipCode: '738 01',
-    shortDescription: 'Cowo Libre – přátelský coworking ve Frýdku-Místku pro místní freelancery a podnikatele.',
+    shortDescription: 'Cowo Libre - přátelský coworking ve Frýdku-Místku pro místní freelancery a podnikatele.',
   }),
   createCoworking('cw_centrum_podpory_podnikani', 'Centrum pro podporu podnikání', 'Havířov', 'Moravskoslezský kraj', {
     website: 'https://www.centrumpropodnikani.cz/sluzby-centra/podnajem-prostor/',
@@ -2020,7 +2049,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_centrum_podpory_podnikani_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Centrum pro podporu podnikání', isPrimary: true }],
+    photos: [],
   
     address: 'Svornosti 2',
     phone: '+420 737 875 911',
@@ -2040,7 +2069,7 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 725 573 419',
     email: 'kontaktuj@hubbr.cz',
     zipCode: '580 01',
-    shortDescription: 'Hubbr – coworkingový prostor v Havlíčkově Brodě pro lokální komunitu podnikatelů.',
+    shortDescription: 'Hubbr - coworkingový prostor v Havlíčkově Brodě pro lokální komunitu podnikatelů.',
     services: 'Jednorázové i měsíční tarify (hodiny i neomezený přístup), vstup 24/7 pro členy, pracovní prostor s 100 Mb Wi-Fi, zasedačky se zlevněným pronájmem pro členy, pronájem kanceláří, tiskárna + flipchart + projektor, kuchyňka s občerstvením, relax zóny, přebírání pošty a podnikatelské centrum, služby virtuální asistentky, Hubbr Lab, pořádání akcí (50% sleva pro členy). Den na zkoušku zdarma. Uvedené ceny jsou finální, nejsme plátci DPH; 20% sleva pro týmy od 3 lidí.',
     tariffs: [
       {
@@ -2117,11 +2146,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_kanov_cheb_p1', url: 'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&w=800&q=80', caption: 'Kanov', isPrimary: true }],
+    photos: [],
   
     address: 'Dragounská 2268/4',
     zipCode: '350 02',
-    shortDescription: 'Kanov Cheb – podnikatelský inkubátor a coworking v Chebu.',
+    shortDescription: 'Kanov Cheb - podnikatelský inkubátor a coworking v Chebu.',
   }),
   createCoworking('cw_cowork_jes', 'Cowork Jes', 'Jeseník', 'Olomoucký kraj', {
     website: 'https://coworkjes.cz',
@@ -2129,13 +2158,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_cowork_jes_p1', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80', caption: 'Cowork Jes', isPrimary: true }],
+    photos: [],
   
     address: 'Dukelská 1240/21',
-    phone: '+420 145 701 446',
+    phone: '',
     email: 'coworkjes@gmail.com',
     zipCode: '790 01',
-    shortDescription: 'Cowork Jes – sdílená kancelář v Jeseníku pro místní podnikatele a vzdálené pracovníky.',
+    shortDescription: 'Cowork Jes - sdílená kancelář v Jeseníku pro místní podnikatele a vzdálené pracovníky.',
   }),
   createCoworking('cw_businessgate', 'BusinessGate', 'Karviná', 'Moravskoslezský kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
@@ -2145,10 +2174,10 @@ export const coworkingsData: CoworkingSpace[] = [
     photos: [{ id: 'cw_businessgate_p1', url: 'https://www.businessgate.cz/wp-content/uploads/2022/05/p1130239-edited-scaled-1-scaled.jpg', caption: 'BusinessGate', isPrimary: true }],
   
     address: 'Poštovní 615/9',
-    phone: '+420 177 214 203',
+    phone: '',
     email: 'adamek@opf.slu.cz',
     zipCode: '733 01',
-    shortDescription: 'BusinessGate – podpora podnikání a coworking ve Fryštátě v Karviné.',
+    shortDescription: 'BusinessGate - podpora podnikání a coworking ve Fryštátě v Karviné.',
     website: 'https://www.businessgate.cz',
   }),
   createCoworking('cw_coworking_kolin', 'Coworking Kolín', 'Kolín', 'Středočeský kraj', {
@@ -2156,10 +2185,10 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_coworking_kolin_p1', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80', caption: 'Coworking Kolín', isPrimary: true }],
+    photos: [],
   
     address: 'Kutnohorská 40',
-    phone: '+420 158 954 128',
+    phone: '',
     zipCode: '280 02',
     shortDescription: 'Přátelský coworking v Kolíně se zaměřením na komunitu a podnikatelské snídaně.',
     website: 'https://coworkingkolin.cz',
@@ -2169,7 +2198,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_volny_stul_p1', url: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80', caption: 'Volný stůl', isPrimary: true }],
+    photos: [],
   
     address: 'Politických vězňů 10',
     phone: '+420 775 290 992',
@@ -2182,7 +2211,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'Volný stůl Kolín – flexibilní coworking nedaleko nádraží v Kolíně.',
+    shortDescription: 'Volný stůl Kolín - flexibilní coworking nedaleko nádraží v Kolíně.',
     website: 'https://volnystul.cz',
   }),
   createCoworking('cw_litohub', 'Litohub', 'Litoměřice', 'Ústecký kraj', {
@@ -2190,15 +2219,15 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_litohub_p1', url: 'https://images.unsplash.com/photo-1604328698692-f76ea9498e76?auto=format&fit=crop&w=800&q=80', caption: 'Litohub', isPrimary: true }],
+    photos: [],
   
     address: 'Mírové náměstí 167/36',
     phone: '+420 725 099 916',
     email: 'story@litohub.cz',
     zipCode: '412 01',
-    shortDescription: 'LitoHUB – coworking, studio a eventy v historickém centru Litoměřic.',
+    shortDescription: 'LitoHUB - coworking, studio a eventy v historickém centru Litoměřic.',
     website: 'https://litohub.cz',
-    services: 'Den na zkoušku zdarma. Coworkingové tarify (EASY jednorázový den, MINI/TOP měsíční), speciální tarify PRO KOUČE A LEKTORY (1/2 den až 1 den v týdnu). Zasedačky FOKUS (max 8 osob) a ATELIÉR (max 10 osob) k pronájmu za hodinu i den. Pronájem celého Open Space pro lekce a akce (den/víkend). HUBklub fan-club a patronátní tarifový balík. Coworkspace 24/7 pro členy, otevírací doba Po–Čt 9–17 h, Pá 9–15 h.',
+    services: 'Den na zkoušku zdarma. Coworkingové tarify (EASY jednorázový den, MINI/TOP měsíční), speciální tarify PRO KOUČE A LEKTORY (1/2 den až 1 den v týdnu). Zasedačky FOKUS (max 8 osob) a ATELIÉR (max 10 osob) k pronájmu za hodinu i den. Pronájem celého Open Space pro lekce a akce (den/víkend). HUBklub fan-club a patronátní tarifový balík. Coworkspace 24/7 pro členy, otevírací doba Po-Čt 9-17 h, Pá 9-15 h.',
     tariffs: [
       {
         id: 'litohub_easy',
@@ -2227,15 +2256,15 @@ export const coworkingsData: CoworkingSpace[] = [
       },
       {
         id: 'litohub_koucove_pulden',
-        name: 'Koučové – 1/2 dne týdně',
+        name: 'Koučové - 1/2 dne týdně',
         price: 1200,
         period: 'month',
-        description: 'Speciální tarif pro kouče a lektory. Půlden (9–13 h nebo 13–17 h) jednou za týden. Přístup do zasedačky.',
+        description: 'Speciální tarif pro kouče a lektory. Půlden (9-13 h nebo 13-17 h) jednou za týden. Přístup do zasedačky.',
         bookingUrl: 'https://litohub.cz/cenik/',
       },
       {
         id: 'litohub_koucove_den',
-        name: 'Koučové – 1 den týdně',
+        name: 'Koučové - 1 den týdně',
         price: 2000,
         period: 'month',
         description: 'Speciální tarif pro kouče a lektory. 1 den v týdnu. Přístup do zasedačky pro tebe a tvého klienta.',
@@ -2246,7 +2275,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'HUBklub',
         price: 150,
         period: 'month',
-        description: 'Členství ve fanklubu se slevou 10–20 % na akce Litohubu nebo slevou na pronájem prostoru pro vlastní akci.',
+        description: 'Členství ve fanklubu se slevou 10-20 % na akce Litohubu nebo slevou na pronájem prostoru pro vlastní akci.',
         bookingUrl: 'https://litohub.cz/cenik/',
       },
     ],
@@ -2288,13 +2317,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_kocarovna_p1', url: 'https://images.unsplash.com/photo-1453928582365-b6ad33cbcf64?auto=format&fit=crop&w=800&q=80', caption: 'Kočárovna', isPrimary: true }],
+    photos: [],
   
     address: 'Jiráskova 133',
     phone: '+420 739 337 992',
     email: 'recepce@zamecke-navrsi.cz',
     zipCode: '570 01',
-    shortDescription: 'Kočárovna Litomyšl – unikátní coworking na zámeckém areálu zapsaném na seznamu UNESCO.',
+    shortDescription: 'Kočárovna Litomyšl - unikátní coworking na zámeckém areálu zapsaném na seznamu UNESCO.',
     website: 'https://www.zamecke-navrsi.cz/cs/m-77-coworking-kocarovna',
   }),
   createCoworking('cw_bridge_714', 'Bridge 714', 'Most', 'Ústecký kraj', {
@@ -2302,51 +2331,51 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_bridge_714_p1', url: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=800&q=80', caption: 'Bridge 714', isPrimary: true }],
+    photos: [],
   
     address: 'U Stadionu 714/30',
     phone: '+420 724 581 938',
     zipCode: '434 01',
-    shortDescription: 'Bridge 714 – inovační a vzdělávací centrum v Mostě s coworkingem a moderními technologiemi.',
+    shortDescription: 'Bridge 714 - inovační a vzdělávací centrum v Mostě s coworkingem a moderními technologiemi.',
     website: 'https://www.bridge714.cz',
   }),
-  createCoworking('cw_coworking_most_como', 'Coworking Most – COMO', 'Most', 'Ústecký kraj', {
+  createCoworking('cw_coworking_most_como', 'Coworking Most - COMO', 'Most', 'Ústecký kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_coworking_most_como_p1', url: 'https://coworking-most.cz/static/img/home/DSC07970-jpg.webp', caption: 'Coworking Most – COMO', isPrimary: true }],
+    photos: [{ id: 'cw_coworking_most_como_p1', url: 'https://coworking-most.cz/static/img/home/DSC07970-jpg.webp', caption: 'Coworking Most - COMO', isPrimary: true }],
   
     address: 'tř. Budovatelů 2830/44',
     phone: '+420 734 393 753',
     email: 'info@coworking-most.cz',
     zipCode: '434 01',
-    shortDescription: 'Coworking Most COMO – flexibilní pracovní prostory a komunita v centru Mostu.',
+    shortDescription: 'Coworking Most COMO - flexibilní pracovní prostory a komunita v centru Mostu.',
     website: 'https://www.coworking-most.cz',
-    services: 'Den na zkoušku zdarma. Denní tarify s tiered slevou (čím víc dní, tím nižší cena za den), měsíční tarify (Základní + Inkubační se zvýhodněnými podmínkami pro studenty, ICT, robotiku, biotechnologie, energetiku a další podporovaná odvětví). V ceně všech tarifů: vysokorychlostní WiFi, tiskové centrum, kávovar, uzamykatelná skříň, zasedací místnost (1–8 hod podle tarifu). Identifikační karta na vstup oproti záloze 100 Kč v Turistickém a informačním centru. Otevřeno 8:00–19:00 (24/7 u Základního tarifu).',
+    services: 'Den na zkoušku zdarma. Denní tarify s tiered slevou (čím víc dní, tím nižší cena za den), měsíční tarify (Základní + Inkubační se zvýhodněnými podmínkami pro studenty, ICT, robotiku, biotechnologie, energetiku a další podporovaná odvětví). V ceně všech tarifů: vysokorychlostní WiFi, tiskové centrum, kávovar, uzamykatelná skříň, zasedací místnost (1-8 hod podle tarifu). Identifikační karta na vstup oproti záloze 100 Kč v Turistickém a informačním centru. Otevřeno 8:00-19:00 (24/7 u Základního tarifu).',
     tariffs: [
       {
         id: 'como_zdarma',
         name: 'První vstup zdarma',
         price: 0,
         period: 'one-time',
-        description: 'Den na zkoušku — zdarma. 8:00–19:00, 1 hod zasedací místnosti.',
+        description: 'Den na zkoušku - zdarma. 8:00-19:00, 1 hod zasedací místnosti.',
         bookingUrl: 'https://www.coworking-most.cz/cenik/',
       },
       {
         id: 'como_denni_1_5',
-        name: 'Denní tarif (1–5 dnů)',
+        name: 'Denní tarif (1-5 dnů)',
         price: 250,
         period: 'day',
-        description: 'Cena za den při čerpání 1–5 dnů. Platnost tarifu 1 rok. 8:00–19:00, 1 hod zasedací místnosti, kávovar, skříň.',
+        description: 'Cena za den při čerpání 1-5 dnů. Platnost tarifu 1 rok. 8:00-19:00, 1 hod zasedací místnosti, kávovar, skříň.',
         bookingUrl: 'https://www.coworking-most.cz/cenik/',
       },
       {
         id: 'como_denni_6_9',
-        name: 'Denní tarif (6–9 dnů)',
+        name: 'Denní tarif (6-9 dnů)',
         price: 175,
         period: 'day',
-        description: 'Cena za den při 6–9 dnech. Platnost 1 rok. 8:00–19:00, 4 hod zasedací místnosti.',
+        description: 'Cena za den při 6-9 dnech. Platnost 1 rok. 8:00-19:00, 4 hod zasedací místnosti.',
         bookingUrl: 'https://www.coworking-most.cz/cenik/',
       },
       {
@@ -2354,7 +2383,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Denní tarif (10+ dnů)',
         price: 100,
         period: 'day',
-        description: 'Cena za den při 10 a více dnech. Platnost 1 rok. 8:00–19:00, 4 hod zasedací místnosti.',
+        description: 'Cena za den při 10 a více dnech. Platnost 1 rok. 8:00-19:00, 4 hod zasedací místnosti.',
         bookingUrl: 'https://www.coworking-most.cz/cenik/',
       },
       {
@@ -2381,7 +2410,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_lovecowork_p1', url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80', caption: 'LoveCoWork', isPrimary: true }],
+    photos: [],
   
     address: 'Na Rybníčku 521/56',
     phone: '+420 776 714 480',
@@ -2394,7 +2423,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'LoveCoWork – jediný coworking v Opavě s otevřeným prostorem a zasedačkou pro 30 lidí.',
+    shortDescription: 'LoveCoWork - jediný coworking v Opavě s otevřeným prostorem a zasedačkou pro 30 lidí.',
     website: 'https://lovecowork.cz',
   }),
   createCoworking('cw_nase_hnizdo', 'Naše hnízdo', 'Orlová', 'Moravskoslezský kraj', {
@@ -2403,13 +2432,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_nase_hnizdo_p1', url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80', caption: 'Naše hnízdo', isPrimary: true }],
+    photos: [],
   
     address: 'Masarykova třída 1227/4',
     phone: '+420 605 777 633',
     email: 'info@nasehnizdo.cz',
     zipCode: '735 11',
-    shortDescription: 'Naše hnízdo – komunitní centrum a coworking pro rodiče v Orlové.',
+    shortDescription: 'Naše hnízdo - komunitní centrum a coworking pro rodiče v Orlové.',
   }),
   createCoworking('cw_blaho_work', 'Blaho&work', 'Ostrov', 'Karlovarský kraj', {
     website: 'https://blaho.work',
@@ -2423,20 +2452,20 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 777 140 395',
     email: 'tvoje@blaho.work',
     zipCode: '363 01',
-    shortDescription: 'Blaho&work – kombinace wellness a coworkingového prostoru v Ostrově.',
+    shortDescription: 'Blaho&work - kombinace wellness a coworkingového prostoru v Ostrově.',
   }),
   createCoworking('cw_prstework', 'ProstěWork', 'Prostějov', 'Olomoucký kraj', {
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer'],
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_prstework_p1', url: 'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&w=800&q=80', caption: 'ProstěWork', isPrimary: true }],
+    photos: [],
   
     address: 'Dukelská brána 213/4',
     phone: '+420 621 397 671',
     email: 'chci.prijit@prostework.cz',
     zipCode: '796 01',
-    shortDescription: 'ProstěWork – sdílená kancelář pro klidnou práci na projektech v Prostějově.',
+    shortDescription: 'ProstěWork - sdílená kancelář pro klidnou práci na projektech v Prostějově.',
     website: 'https://prostework.cz',
   }),
   createCoworking('cw_in_hub', 'IN-HUB', 'Přerov', 'Olomoucký kraj', {
@@ -2444,12 +2473,12 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_in_hub_p1', url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80', caption: 'IN-HUB', isPrimary: true }],
+    photos: [],
   
     address: 'Bratrská 2',
-    phone: '+420 177 574 205',
+    phone: '',
     zipCode: '750 02',
-    shortDescription: 'IN-HUB Přerov – inovační hub s coworkingem, konferenčními sály a kreativní dílnou.',
+    shortDescription: 'IN-HUB Přerov - inovační hub s coworkingem, konferenčními sály a kreativní dílnou.',
     website: 'https://inhubprerov.eu',
   }),
   createCoworking('cw_cwrk_jzd', 'Cwrk JzD', 'Roudnice nad Labem', 'Středočeský kraj', {
@@ -2460,10 +2489,10 @@ export const coworkingsData: CoworkingSpace[] = [
     photos: [{ id: 'cw_cwrk_jzd_p1', url: 'https://lh3.googleusercontent.com/sitesv/AA5AbUBlBCjoo36-XCvY-qqdynj345QgN8heRGDxQbliKkGrwlywtpTBkEZzn1hXBmER19eAHIlvgk7udPZRVXSULn-8y7mOdtIUUC_lpWEVBWV5O6M3hrLDTkcOlNE7BY9Lgjs-pVbea0luHjxD701u8TV-Rn5XFw2p=w16383', caption: 'Cwrk JzD', isPrimary: true }],
   
     address: 'náměstí Jana z Dražic 103',
-    phone: '+420 177 658 961',
+    phone: '',
     email: 'cwrkjzd@gmail.com',
     zipCode: '413 01',
-    shortDescription: 'Cwrk JzD – první coworking v Roudnici nad Labem provozovaný neziskovou organizací.',
+    shortDescription: 'Cwrk JzD - první coworking v Roudnici nad Labem provozovaný neziskovou organizací.',
     website: 'https://www.cwrkjzd.cz',
   }),
   createCoworking('cw_cowork_svitavy', 'Cowork', 'Svitavy', 'Pardubický kraj', {
@@ -2472,11 +2501,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_cowork_svitavy_p1', url: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=800&q=80', caption: 'Cowork', isPrimary: true }],
+    photos: [],
   
     address: 'náměstí Míru 96/1',
     zipCode: '568 02',
-    shortDescription: 'Cowork Svitavy – sdílená kancelář a studovna v centru Svitav.',
+    shortDescription: 'Cowork Svitavy - sdílená kancelář a studovna v centru Svitav.',
   }),
   createCoworking('cw_cowosedlice', 'Cowosedlice', 'Teplice', 'Ústecký kraj', {
     website: 'https://www.cowosedlice.cz',
@@ -2484,13 +2513,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_cowosedlice_p1', url: 'https://images.unsplash.com/photo-1453928582365-b6ad33cbcf64?auto=format&fit=crop&w=800&q=80', caption: 'Cowosedlice', isPrimary: true }],
+    photos: [],
   
     address: 'náměstí Svobody 1',
     phone: '+420 605 271 780',
     email: 'radim@cowosedlice.cz',
     zipCode: '415 01',
-    shortDescription: 'Cowosedlice – komunitní coworkingový prostor v Teplicích.',
+    shortDescription: 'Cowosedlice - komunitní coworkingový prostor v Teplicích.',
   }),
   createCoworking('cw_sdilene_kancelar_teplice', 'Sdílené kanceláře Teplice', 'Teplice', 'Ústecký kraj', {
     website: 'https://sdilenekancelareteplice.cz',
@@ -2498,13 +2527,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 30,
     areaM2: 550,
   
-    photos: [{ id: 'cw_sdilene_kancelar_teplice_p1', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80', caption: 'Sdílené kanceláře Teplice', isPrimary: true }],
+    photos: [],
   
     address: 'Masarykova 357',
     phone: '+420 722 077 021',
     email: 'milan@stryja.com',
     zipCode: '415 01',
-    shortDescription: 'Sdílené kanceláře Teplice – flexibilní coworking v centru Teplic.',
+    shortDescription: 'Sdílené kanceláře Teplice - flexibilní coworking v centru Teplic.',
   }),
   createCoworking('cw_hnizdo_uherske_hradiste', 'Hnízdo', 'Uherské Hradiště', 'Zlínský kraj', {
     slug: 'hnizdo-2',
@@ -2512,13 +2541,13 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 20,
     areaM2: 400,
   
-    photos: [{ id: 'cw_hnizdo_uherske_hradiste_p1', url: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=800&q=80', caption: 'Hnízdo', isPrimary: true }],
+    photos: [],
   
     address: 'Studentské náměstí 1531',
     phone: '+420 777 496 666',
     email: 'studijni@i-academy.eu',
     zipCode: '686 01',
-    shortDescription: 'Hnízdo UH – coworkingové a komunitní centrum na Studentském náměstí.',
+    shortDescription: 'Hnízdo UH - coworkingové a komunitní centrum na Studentském náměstí.',
     website: 'https://www.hnizdouh.cz',
   }),
   createCoworking('cw_hub_123', 'HUB 123', 'Uherské Hradiště', 'Zlínský kraj', {
@@ -2526,7 +2555,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
   
-    photos: [{ id: 'cw_hub_123_p1', url: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=800&q=80', caption: 'HUB 123', isPrimary: true }],
+    photos: [],
   
     address: 'Mariánské náměstí 123',
     phone: '+420 605 203 051',
@@ -2539,7 +2568,7 @@ export const coworkingsData: CoworkingSpace[] = [
       fixDesk:   { enabled: false, from: null },
       office:    { enabled: false, from: null },
     },
-    shortDescription: 'HUB 123 – kreativní hub a sdílená kancelář v centru Uherského Hradiště.',
+    shortDescription: 'HUB 123 - kreativní hub a sdílená kancelář v centru Uherského Hradiště.',
     website: 'https://hub123.cz',
     services: 'Jednorázové vstupy (1 den 300 Kč), hodinové balíčky (10 / 20 / 40 hodin), neomezený přístup (měsíční / 3měsíční / půlroční / roční), pevné pracovní místo +250 Kč/měsíc. Pronájem celého Open Space (170 m², až 70 míst) v pracovní dny od 16:00 a o víkendech (cena od 800 Kč/h, celodenní 2900 Kč, víkend 5500 Kč). V ceně Wi-Fi, kuchyňka, tiskárna, projektor + plátno, flipchart. Ceny jsou s DPH.',
     tariffs: [
@@ -2548,7 +2577,7 @@ export const coworkingsData: CoworkingSpace[] = [
         name: 'Jeden pracovní den',
         price: 300,
         period: 'day',
-        description: 'Jednorázový vstup s místem u stolu, 8:00–16:00 (dále libovolně). Wi-Fi, tiskárna, kuchyňka. Káva 15 Kč.',
+        description: 'Jednorázový vstup s místem u stolu, 8:00-16:00 (dále libovolně). Wi-Fi, tiskárna, kuchyňka. Káva 15 Kč.',
         bookingUrl: 'https://hub123.cz/cenik/',
       },
       {
@@ -2628,11 +2657,11 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 25,
     areaM2: 450,
 
-    photos: [{ id: 'cw_hopspot_cowork_p1', url: 'https://images.unsplash.com/photo-1573167243872-43c6433b9d40?auto=format&fit=crop&w=800&q=80', caption: 'Hopspot Cowork', isPrimary: true }],
+    photos: [],
 
     address: 'Chelčického nám. 6',
     zipCode: '438 01',
-    shortDescription: 'Hopspot Cowork – coworking na historickém náměstí v Žatci s dílnou a 3D tiskárnami.',
+    shortDescription: 'Hopspot Cowork - coworking na historickém náměstí v Žatci s dílnou a 3D tiskárnami.',
   }),
   createCoworking('cw_fleksi_prostor', 'FLEKSI Prostor (Brumlovka)', 'Praha', 'Praha', {
     website: 'https://www.fleksiprostor.cz',
@@ -2640,7 +2669,7 @@ export const coworkingsData: CoworkingSpace[] = [
     capacity: 80,
     areaM2: 1500,
 
-    photos: [{ id: 'cw_fleksi_prostor_p1', url: 'https://images.unsplash.com/photo-1568992687947-868a62a9f521?auto=format&fit=crop&w=800&q=80', caption: 'FLEKSI Prostor Brumlovka', isPrimary: true }],
+    photos: [],
 
     address: 'Vyskočilova 1422/1a',
     zipCode: '140 00',
@@ -2987,7 +3016,7 @@ export const getFeaturedCoworkings = () => {
   );
   const tier3Ids = new Set(tier3.map((cw) => cw.id));
 
-  // Tier 4: zbytek — náhodně zamíchaný
+  // Tier 4: zbytek - náhodně zamíchaný
   const rest = coworkingsData.filter(
     (cw) => !tier1Ids.has(cw.id) && !tier2Ids.has(cw.id) && !tier3Ids.has(cw.id)
   );

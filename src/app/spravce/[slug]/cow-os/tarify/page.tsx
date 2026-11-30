@@ -17,6 +17,8 @@ interface Plan {
   memberCount: number;
 }
 
+// Co se posílá na server. Sloupce basePrice, freeResourceHours a sortOrder
+// jsou v DB NOT NULL, takže tady už musí být čísla.
 interface PlanForm {
   name: string;
   description: string;
@@ -24,6 +26,36 @@ interface PlanForm {
   billingInterval: 'monthly' | 'yearly';
   freeResourceHours: number;
   sortOrder: number;
+}
+
+// Co drží formulář. Číselná pole jsou schválně řetězce: kdybychom je
+// převáděli už při psaní, Number('') === 0 by z vymazaného pole okamžitě
+// udělalo nulu (required by přestal fungovat a server bere jako chybějící
+// hodnotu jen undefined/null, takže by tiše vznikl tarif za 0 Kč) a rozepsaná
+// desetinná hodnota by se uživateli přepsala pod rukama. Převádíme až
+// v handleSubmit.
+interface PlanFormState {
+  name: string;
+  description: string;
+  basePrice: string;
+  billingInterval: 'monthly' | 'yearly';
+  freeResourceHours: string;
+  sortOrder: string;
+}
+
+// Volitelná číselná pole: prázdné i nesmyslné zadání bereme jako fallback.
+function toNumber(value: string, fallback = 0): number {
+  if (value.trim() === '') return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+// Server posílá důvod v poli error (duplicitní název, chybějící pole...).
+// Bez tohohle se všechno schová za jednu obecnou hlášku.
+async function errorMessage(res: Response, fallback: string): Promise<string> {
+  const data = await res.json().catch(() => null);
+  const msg = data && typeof data.error === 'string' ? data.error : '';
+  return msg || fallback;
 }
 
 function PlanModal({
@@ -37,18 +69,38 @@ function PlanModal({
   onSave: (data: PlanForm) => Promise<void>;
   loading: boolean;
 }) {
-  const [form, setForm] = useState<PlanForm>({
+  const [form, setForm] = useState<PlanFormState>({
     name: plan?.name ?? '',
     description: plan?.description ?? '',
-    basePrice: plan?.basePrice ?? 0,
+    basePrice: plan ? String(plan.basePrice) : '',
     billingInterval: plan?.billingInterval ?? 'monthly',
-    freeResourceHours: plan?.freeResourceHours ?? 0,
-    sortOrder: plan?.sortOrder ?? 0,
+    freeResourceHours: plan ? String(plan.freeResourceHours) : '0',
+    sortOrder: plan ? String(plan.sortOrder) : '0',
   });
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSave(form);
+
+    // Pojistka za atributem required: prázdné pole Cena nesmí projít jako
+    // nula. Server kontroluje jen undefined/null, takže 0 by prošla.
+    const basePrice = Number(form.basePrice.trim());
+    if (form.basePrice.trim() === '' || !Number.isFinite(basePrice)) {
+      setFormError('Vyplňte cenu tarifu.');
+      return;
+    }
+    setFormError(null);
+
+    // Volné hodiny i Pořadí jsou v DB INTEGER - zaokrouhlíme až tady, aby
+    // psaní do pole nepřeskakovalo pod rukama.
+    await onSave({
+      name: form.name,
+      description: form.description,
+      basePrice,
+      billingInterval: form.billingInterval,
+      freeResourceHours: Math.round(toNumber(form.freeResourceHours)),
+      sortOrder: Math.round(toNumber(form.sortOrder)),
+    });
   };
 
   return (
@@ -93,7 +145,7 @@ function PlanModal({
                   type="number"
                   required
                   value={form.basePrice}
-                  onChange={e => setForm({ ...form, basePrice: parseFloat(e.target.value) })}
+                  onChange={e => setForm({ ...form, basePrice: e.target.value })}
                   className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="1000"
                   step="0.01"
@@ -120,10 +172,11 @@ function PlanModal({
             <input
               type="number"
               value={form.freeResourceHours}
-              onChange={e => setForm({ ...form, freeResourceHours: parseFloat(e.target.value) })}
+              onChange={e => setForm({ ...form, freeResourceHours: e.target.value })}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="0"
-              step="0.5"
+              min="0"
+              step="1"
             />
           </div>
 
@@ -132,11 +185,19 @@ function PlanModal({
             <input
               type="number"
               value={form.sortOrder}
-              onChange={e => setForm({ ...form, sortOrder: parseInt(e.target.value) })}
+              onChange={e => setForm({ ...form, sortOrder: e.target.value })}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="0"
+              step="1"
             />
           </div>
+
+          {formError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
 
           <div className="flex gap-2 pt-4 border-t border-gray-200">
             <button
@@ -224,7 +285,7 @@ export default function TariffsPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: modalPlan.id, ...form }),
         });
-        if (!res.ok) throw new Error('Chyba při úpravě tarifu');
+        if (!res.ok) throw new Error(await errorMessage(res, 'Chyba při úpravě tarifu'));
       } else {
         // Create
         const res = await fetch(`/api/cow-os/plans?slug=${slug}`, {
@@ -232,7 +293,7 @@ export default function TariffsPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(form),
         });
-        if (!res.ok) throw new Error('Chyba při vytvoření tarifu');
+        if (!res.ok) throw new Error(await errorMessage(res, 'Chyba při vytvoření tarifu'));
       }
 
       setShowModal(false);
@@ -255,7 +316,7 @@ export default function TariffsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, isActive: false }),
       });
-      if (!res.ok) throw new Error('Chyba');
+      if (!res.ok) throw new Error(await errorMessage(res, 'Chyba při deaktivaci tarifu'));
       await fetchPlans();
     } catch (err) {
       setError((err as Error).message);

@@ -25,6 +25,7 @@ interface Listing {
   location: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
+  hasContact?: boolean;
   createdAt: string;
   userName: string;
   userImage: string | null;
@@ -209,6 +210,14 @@ export default function MarketplacePage() {
                     {isExpanded && l.description && (
                       <div style={{ fontSize: 14, color: PD.inkSoft, lineHeight: 1.5, marginBottom: 12, paddingTop: 10, borderTop: `1px dashed ${PD.ruleSoft}`, whiteSpace: 'pre-line' }}>
                         {l.description}
+                      </div>
+                    )}
+                    {isExpanded && !l.contactEmail && !l.contactPhone && l.hasContact && (
+                      <div style={{ marginTop: 10, fontSize: 12, color: PD.inkMuted }}>
+                        Kontakt ukážeme přihlášeným.{' '}
+                        <Link href="/prihlaseni?callbackUrl=/marketplace" style={{ color: PD.accent }}>
+                          Přihlásit se
+                        </Link>
                       </div>
                     )}
                     {isExpanded && (l.contactEmail || l.contactPhone) && (

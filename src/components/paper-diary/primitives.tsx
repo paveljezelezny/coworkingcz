@@ -1,6 +1,6 @@
 'use client';
 
-// Paper Diary — sdílené UI primitives (Washi, Stamp, Fastener, HandUnderline,
+// Paper Diary - sdílené UI primitives (Washi, Stamp, Fastener, HandUnderline,
 // NotebookPaper, PhotoPlaceholder, PaperAvatar). Portováno z pd-shared.jsx
 // do TypeScriptu. Všechny komponenty používají inline style (žádné CSS-in-JS),
 // protože exotický design je rychlejší napsat tak.
@@ -8,13 +8,13 @@
 import React, { CSSProperties } from 'react';
 import { PD, PD_FONT_HAND, PD_FONT_MONO, PD_PAPER_BG, PdTone } from './tokens';
 
-// Deterministický pseudo-random podle seedu — stejný seed = stejný vzhled
+// Deterministický pseudo-random podle seedu - stejný seed = stejný vzhled
 const rng = (seed: number) => (i: number) => {
   const x = Math.sin(seed * 9301 + i * 49297) * 233280;
   return x - Math.floor(x);
 };
 
-// ── Washi tape — barevný pruh s nepravidelně potrhanými konci ───────
+// ── Washi tape - barevný pruh s nepravidelně potrhanými konci ───────
 export interface WashiProps {
   color?: string;
   width?: number;
@@ -76,7 +76,7 @@ export function Washi({
   );
 }
 
-// ── Stamp — pseudo razítko ────────────────────────────────────────
+// ── Stamp - pseudo razítko ────────────────────────────────────────
 export function Stamp({
   children,
   color = PD.margin,
@@ -103,7 +103,7 @@ export function Stamp({
   );
 }
 
-// ── Fastener — fyzický prvek (push-pin / paperclip / binderclip / safetypin / thumbtack) ──
+// ── Fastener - fyzický prvek (push-pin / paperclip / binderclip / safetypin / thumbtack) ──
 export type FastenerKind = 'pushpin' | 'thumbtack' | 'paperclip' | 'binderclip' | 'safetypin';
 
 export function Fastener({
@@ -214,7 +214,7 @@ export function HandUnderline({
   );
 }
 
-// ── NotebookPaper — hlavní wrapper s linkovaným pozadím a margin čárou ──
+// ── NotebookPaper - hlavní wrapper s linkovaným pozadím a margin čárou ──
 // Margin coral čára je viditelná jen na md+ (768px+). Na mobile by vypadala
 // jako rušivá svislá čára uprostřed.
 export function NotebookPaper({
@@ -242,7 +242,7 @@ export function NotebookPaper({
   );
 }
 
-// ── PhotoPlaceholder — pruhovaný "fake foto" s popiskem ──────────
+// ── PhotoPlaceholder - pruhovaný "fake foto" s popiskem ──────────
 export function PhotoPlaceholder({
   label = 'foto coworkingu',
   tone = 'ink',
@@ -278,7 +278,7 @@ export function PhotoPlaceholder({
   );
 }
 
-// ── PaperAvatar — ručně kreslený SVG avatar (24 variant: 12 f + 12 m) ──
+// ── PaperAvatar - ručně kreslený SVG avatar (24 variant: 12 f + 12 m) ──
 export function guessGender(name: string): 'f' | 'm' {
   const first = (name || '').trim().split(/\s+/)[0].toLowerCase();
   if (/[aeiy]$/.test(first)) return 'f';

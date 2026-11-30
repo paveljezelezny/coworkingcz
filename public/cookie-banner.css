@@ -1,0 +1,110 @@
+/* cookie-consent-banner - styly. Brand barvy přes CSS proměnné níže. */
+:root {
+  --cc-bg: #ffffff;
+  --cc-fg: #1a1a1a;
+  --cc-muted: #666;
+  --cc-border: #e2e2e2;
+  --cc-accent: #1a1a1a;      /* barva tlačítek Přijmout/Odmítnout */
+  --cc-accent-fg: #ffffff;
+  --cc-radius: 12px;
+  --cc-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  --cc-z: 9999;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cc-bg: #1c1c1e;
+    --cc-fg: #f2f2f2;
+    --cc-muted: #a0a0a0;
+    --cc-border: #3a3a3c;
+    --cc-accent: #f2f2f2;
+    --cc-accent-fg: #1c1c1e;
+    --cc-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.cc-banner {
+  position: fixed;
+  inset: auto 16px 16px 16px;
+  margin: 0 auto;
+  max-width: 680px;
+  background: var(--cc-bg);
+  color: var(--cc-fg);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius);
+  box-shadow: var(--cc-shadow);
+  padding: 20px;
+  z-index: var(--cc-z);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cc-banner[hidden] { display: none; }
+
+.cc-banner h2 { margin: 0 0 6px; font-size: 17px; }
+.cc-banner p { margin: 0 0 14px; color: var(--cc-muted); }
+.cc-banner a { color: var(--cc-fg); text-decoration: underline; }
+
+.cc-cats { border-top: 1px solid var(--cc-border); margin-bottom: 14px; }
+.cc-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cc-border);
+  cursor: pointer;
+}
+.cc-row input { margin-top: 3px; accent-color: var(--cc-accent); }
+.cc-row small { color: var(--cc-muted); }
+
+.cc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Odmítnout i Přijmout mají IDENTICKÝ styl - rovná vizuální váha (žádné dark patterns) */
+.cc-btn {
+  flex: 1 1 auto;
+  min-height: 44px;                 /* touch target */
+  padding: 10px 18px;
+  border: 1px solid var(--cc-accent);
+  border-radius: calc(var(--cc-radius) - 4px);
+  background: var(--cc-accent);
+  color: var(--cc-accent-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cc-btn:hover { opacity: 0.85; }
+.cc-btn:focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
+
+.cc-btn-ghost {
+  background: transparent;
+  color: var(--cc-fg);
+  border-color: var(--cc-border);
+  font-weight: 400;
+}
+
+.cc-widget {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--cc-border);
+  background: var(--cc-bg);
+  box-shadow: var(--cc-shadow);
+  font-size: 20px;
+  cursor: pointer;
+  z-index: var(--cc-z);
+}
+
+@media (max-width: 480px) {
+  .cc-banner { inset: auto 8px 8px 8px; padding: 16px; }
+  .cc-actions { flex-direction: column; }
+  .cc-btn { width: 100%; }
+}
+
+/* Odsazení spodku stránky, dokud je lišta vidět. Výšku dopočítá skript do
+   --cc-bottom-space, protože se mění s délkou textu i s rozbaleným nastavením.
+   Bez tohohle lišta překrývá patičku a tlačítka na spodku stránky. */
+.cc-banner-open body {
+  padding-bottom: var(--cc-bottom-space, 0px);
+}

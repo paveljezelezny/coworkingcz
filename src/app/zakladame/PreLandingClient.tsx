@@ -1,6 +1,6 @@
 'use client';
 
-// Pre-landing klient — logo, hero copy, email form a skrytý popup pro kód pozvánky.
+// Pre-landing klient - logo, hero copy, email form a skrytý popup pro kód pozvánky.
 // Vizuál v Paper Diary stylu (paper background, ink barvy, handwritten Caveat font).
 
 import { useState, useEffect, FormEvent } from 'react';
@@ -12,10 +12,11 @@ import {
   PD_FONT_HAND,
   PD_PAPER_BG,
 } from '@/components/paper-diary/tokens';
+import { OPERATOR_SHORT } from '@/lib/operator';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
 
-// Naparsuje UTM parametry z URL — pošleme je na backend pro analytiku.
+// Naparsuje UTM parametry z URL - pošleme je na backend pro analytiku.
 function readUtm(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   const params = new URLSearchParams(window.location.search);
@@ -95,7 +96,7 @@ export default function PreLandingClient() {
         return;
       }
       setCodeStatus('done');
-      // hotovo — cookie nastavená, pošli na hlavní web
+      // hotovo - cookie nastavená, pošli na hlavní web
       setTimeout(() => router.push('/'), 400);
     } catch {
       setCodeStatus('error');
@@ -131,7 +132,7 @@ export default function PreLandingClient() {
           overflowWrap: 'break-word',
         }}
       >
-        {/* Logo — stejné jako v PDNav (text + handwritten .cz), jen větší */}
+        {/* Logo - stejné jako v PDNav (text + handwritten .cz), jen větší */}
         <div
           aria-label="COWORKINGS.cz"
           style={{
@@ -169,7 +170,7 @@ export default function PreLandingClient() {
           </span>
         </div>
 
-        {/* Hero copy — žádné <br>, ať se to lámně přirozeně podle viewportu */}
+        {/* Hero copy - žádné <br>, ať se to lámně přirozeně podle viewportu */}
         <h1
           style={{
             fontFamily: PD_FONT_DISPLAY,
@@ -271,8 +272,14 @@ export default function PreLandingClient() {
             {status === 'error' && errMsg && (
               <p style={{ color: PD.coral, margin: 0, fontSize: '0.9rem' }}>{errMsg}</p>
             )}
-            <p style={{ fontSize: '0.8rem', color: PD.inkMuted, margin: 0 }}>
-              Žádný spam — jen jednu pozvánku, až spustíme.
+            <p style={{ fontSize: '0.8rem', color: PD.inkMuted, margin: 0, lineHeight: 1.6 }}>
+              Žádný spam - jen jednu pozvánku, až spustíme, a na nic jiného e-mail nepoužijeme.
+              Kvůli ochraně proti spamu a přehledu, odkud k nám lidé chodí, si k němu ukládáme
+              zdroj návštěvy, otisk IP adresy a označení prohlížeče. Podrobnosti najdeš v{' '}
+              <a href="/soukromi" style={{ color: PD.coral, textDecoration: 'underline' }}>
+                zásadách ochrany osobních údajů
+              </a>
+              . Odhlásit se můžeš odpovědí na kterýkoli náš e-mail.
             </p>
           </form>
         ) : (
@@ -314,7 +321,31 @@ export default function PreLandingClient() {
         }}
       >
         <p style={{ margin: 0 }}>
-          Na tomto projektu pracuje tým <strong>Cokoliv s.r.o.</strong>
+          Web provozuje <strong>{OPERATOR_SHORT}</strong>, pracuje na něm tým{' '}
+          <strong>Cokoliv s.r.o.</strong>
+        </p>
+        <p
+          style={{
+            margin: '0.5rem 0 0',
+            display: 'flex',
+            gap: '0.75rem',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          {[
+            { href: '/podminky', label: 'Podmínky' },
+            { href: '/soukromi', label: 'Soukromí' },
+            { href: '/cookies', label: 'Cookies' },
+          ].map(l => (
+            <a
+              key={l.href}
+              href={l.href}
+              style={{ color: PD.inkMuted, textDecoration: 'underline', textUnderlineOffset: 3 }}
+            >
+              {l.label}
+            </a>
+          ))}
         </p>
         <p style={{ margin: '0.4rem 0 0' }}>
           <button
@@ -398,7 +429,7 @@ export default function PreLandingClient() {
               Máš pozvánkový kód?
             </h2>
             <p style={{ margin: '0 0 1.25rem', fontSize: '0.9rem', color: PD.inkSoft }}>
-              Zadej kód, který ti přišel — a pustíme tě dovnitř.
+              Zadej kód, který ti přišel - a pustíme tě dovnitř.
             </p>
 
             {codeStatus !== 'done' ? (

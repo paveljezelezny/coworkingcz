@@ -1,5 +1,5 @@
 /**
- * Runtime schema migration — runs before `next build` on Vercel.
+ * Runtime schema migration - runs before `next build` on Vercel.
  * Uses DIRECT_URL (port 5432) to bypass PgBouncer transaction-mode limits
  * that block DDL statements like ALTER TABLE.
  */
@@ -16,7 +16,7 @@ const prisma = new PrismaClient({
 const migrations = [
   // Add userId to Event table (was missing from initial deploy)
   `ALTER TABLE "Event" ADD COLUMN IF NOT EXISTS "userId" TEXT`,
-  // Add FK constraint if it doesn't already exist (safe — uses IF NOT EXISTS workaround)
+  // Add FK constraint if it doesn't already exist (safe - uses IF NOT EXISTS workaround)
   `DO $$
    BEGIN
      IF NOT EXISTS (

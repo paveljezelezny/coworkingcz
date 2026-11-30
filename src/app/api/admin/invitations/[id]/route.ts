@@ -1,5 +1,5 @@
 // PATCH / DELETE /api/admin/invitations/[id]
-// — super_admin může měnit status (pending/sent/redeemed/declined) a poznámku,
+// - super_admin může měnit status (pending/sent/redeemed/declined) a poznámku,
 // nebo pozvánku smazat.
 
 import { NextRequest, NextResponse } from 'next/server';

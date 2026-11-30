@@ -1,11 +1,23 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ['images.unsplash.com', 'via.placeholder.com'],
+    // Image Optimizer je vypnuty zamerne. Next 14.2.35 na nem ma dve kriticke
+    // zranitelnosti (AVIF a SVG) a pro rade 14 uz nevyjde patch. V projektu se
+    // next/image pouziva jen na jedne admin strance (admin/zadosti), zbytek webu
+    // kresli obrazky pres <img>, takze vypnuti optimizeru nic verejneho nezhorsi
+    // a odrizne celou tu plochu utoku.
+    // Az projekt prejde na Next 16.4.4+, tento radek se muze zrusit.
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: 'https', hostname: '**' },
+    ],
   },
-  // Allow build to complete even if Prisma client types aren't generated yet
+  // Typove chyby build zastavi. Driv tu bylo ignoreBuildErrors: true, takze se
+  // dalo nasadit neco, co se neprelozi - presne to maskovalo chyby, ktere nasel
+  // audit. Prisma client se generuje v build skriptu pred next build a uz nesmi
+  // selhat tise, takze duvod pro vyjimku zmizel.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   eslint: {
     ignoreDuringBuilds: true,

@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { ensureCowOsSchema } from '@/lib/cow-os/ensure-tables';
 
-// Temporary endpoint — run once to create COW.OS tables + all indexes.
+// Temporary endpoint - run once to create COW.OS tables + all indexes.
 // GET /api/admin/migrate-indexes
 // Requires super_admin session.
+// Schéma COW.OS (tabulky, RLS, UNIQUE na číslo faktury) má jedinou definici
+// v ensureCowOsSchema a pouští se tady celé, bez early returnu na existující
+// tabulce - jinak by se na částečně založené DB chybějící tabulky nedoplnily.
+// Tady zůstávají navíc jen indexy ostatních tabulek.
 
 export const dynamic = 'force-dynamic';
 
@@ -16,151 +21,30 @@ export async function GET() {
     return NextResponse.json({ error: 'Přístup odmítnut' }, { status: 403 });
   }
 
+  const results: { sql: string; ok: boolean; error?: string }[] = [];
+
+  // Tabulky, jejich RLS i základní indexy má na starosti jediné místo -
+  // ensureCowOsSchema. Pouští se celé, aby doplnilo i to, co v DB chybí.
+  // V try/catch, protože selhání na úrovni Prisma klienta (nedostupná DB)
+  // by jinak místo reportu vrátilo holou 500.
+  try {
+    for (const r of await ensureCowOsSchema()) {
+      results.push({ sql: r.sql.substring(0, 80) + '...', ok: r.ok, error: r.error });
+    }
+  } catch (err) {
+    results.push({ sql: 'ensureCowOsSchema()', ok: false, error: String(err) });
+  }
+
   const statements = [
     // ──────────────────────────────────────────────
-    // COW.OS TABLES
+    // COW.OS UNIQUE INDEXES
     // ──────────────────────────────────────────────
-
-    `CREATE TABLE IF NOT EXISTS "CowOsSubscription" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "userId" TEXT NOT NULL,
-      "tier" TEXT NOT NULL DEFAULT 'free',
-      "maxMembers" INTEGER NOT NULL DEFAULT 5,
-      "monthlyPrice" INTEGER NOT NULL DEFAULT 0,
-      "status" TEXT NOT NULL DEFAULT 'active',
-      "stripeSubscriptionId" TEXT,
-      "startDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "currentPeriodEnd" TIMESTAMP(3),
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsSubscription_pkey" PRIMARY KEY ("id")
-    )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "CowOsSubscription_coworkingSlug_key" ON "CowOsSubscription"("coworkingSlug")`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsBillingProfile" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "companyName" TEXT NOT NULL,
-      "ico" TEXT NOT NULL,
-      "dic" TEXT,
-      "address" TEXT NOT NULL,
-      "city" TEXT NOT NULL,
-      "zip" TEXT NOT NULL,
-      "bankAccount" TEXT NOT NULL,
-      "iban" TEXT,
-      "isVatPayer" BOOLEAN NOT NULL DEFAULT FALSE,
-      "invoicePrefix" TEXT NOT NULL DEFAULT 'COWOS',
-      "nextInvoiceNumber" INTEGER NOT NULL DEFAULT 1,
-      "logoUrl" TEXT,
-      "courtRegistration" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsBillingProfile_pkey" PRIMARY KEY ("id")
-    )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "CowOsBillingProfile_coworkingSlug_key" ON "CowOsBillingProfile"("coworkingSlug")`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsMembershipPlan" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "name" TEXT NOT NULL,
-      "description" TEXT,
-      "basePrice" DOUBLE PRECISION NOT NULL,
-      "billingInterval" TEXT NOT NULL DEFAULT 'monthly',
-      "freeResourceHours" INTEGER NOT NULL DEFAULT 0,
-      "isActive" BOOLEAN NOT NULL DEFAULT TRUE,
-      "sortOrder" INTEGER NOT NULL DEFAULT 0,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsMembershipPlan_pkey" PRIMARY KEY ("id")
-    )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "CowOsMembershipPlan_coworkingSlug_name_key" ON "CowOsMembershipPlan"("coworkingSlug", "name")`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsMember" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "userId" TEXT,
-      "email" TEXT NOT NULL,
-      "name" TEXT NOT NULL,
-      "phone" TEXT,
-      "company" TEXT,
-      "ico" TEXT,
-      "planId" TEXT NOT NULL,
-      "status" TEXT NOT NULL DEFAULT 'active',
-      "startDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "endDate" TIMESTAMP(3),
-      "nextRenewalDate" TIMESTAMP(3),
-      "autoRenew" BOOLEAN NOT NULL DEFAULT TRUE,
-      "notes" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsMember_pkey" PRIMARY KEY ("id")
-    )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "CowOsMember_coworkingSlug_email_key" ON "CowOsMember"("coworkingSlug", "email")`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsInvoice" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "memberId" TEXT NOT NULL,
-      "invoiceNumber" TEXT NOT NULL,
-      "issueDate" TIMESTAMP(3) NOT NULL,
-      "dueDate" TIMESTAMP(3) NOT NULL,
-      "paidDate" TIMESTAMP(3),
-      "status" TEXT NOT NULL DEFAULT 'issued',
-      "subtotal" DOUBLE PRECISION NOT NULL,
-      "taxRate" DOUBLE PRECISION NOT NULL DEFAULT 0,
-      "taxAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
-      "total" DOUBLE PRECISION NOT NULL,
-      "currency" TEXT NOT NULL DEFAULT 'CZK',
-      "items" JSONB NOT NULL,
-      "supplierName" TEXT NOT NULL,
-      "supplierIco" TEXT NOT NULL,
-      "supplierDic" TEXT,
-      "supplierAddress" TEXT NOT NULL,
-      "recipientName" TEXT NOT NULL,
-      "recipientIco" TEXT,
-      "recipientAddress" TEXT,
-      "bankAccount" TEXT NOT NULL,
-      "iban" TEXT,
-      "variableSymbol" TEXT NOT NULL,
-      "qrPaymentCode" TEXT,
-      "notes" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsInvoice_pkey" PRIMARY KEY ("id")
-    )`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsResource" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "name" TEXT NOT NULL,
-      "type" TEXT NOT NULL,
-      "capacity" INTEGER,
-      "pricePerHour" DOUBLE PRECISION NOT NULL DEFAULT 0,
-      "description" TEXT,
-      "isActive" BOOLEAN NOT NULL DEFAULT TRUE,
-      "sortOrder" INTEGER NOT NULL DEFAULT 0,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsResource_pkey" PRIMARY KEY ("id")
-    )`,
-
-    `CREATE TABLE IF NOT EXISTS "CowOsResourceBooking" (
-      "id" TEXT NOT NULL,
-      "coworkingSlug" TEXT NOT NULL,
-      "resourceId" TEXT NOT NULL,
-      "memberId" TEXT NOT NULL,
-      "date" TIMESTAMP(3) NOT NULL,
-      "startTime" TEXT NOT NULL,
-      "endTime" TEXT NOT NULL,
-      "durationMinutes" INTEGER NOT NULL,
-      "isFreeQuota" BOOLEAN NOT NULL DEFAULT FALSE,
-      "billableAmount" DOUBLE PRECISION NOT NULL DEFAULT 0,
-      "invoiceId" TEXT,
-      "status" TEXT NOT NULL DEFAULT 'confirmed',
-      "notes" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT "CowOsResourceBooking_pkey" PRIMARY KEY ("id")
-    )`,
+    // Pojistka atomického číslování faktur - schema.prisma i COW.OS DDL ji mají
+    `CREATE UNIQUE INDEX IF NOT EXISTS "CowOsInvoice_coworkingSlug_invoiceNumber_key" ON "CowOsInvoice"("coworkingSlug", "invoiceNumber")`,
 
     // ──────────────────────────────────────────────
     // COW.OS INDEXES
@@ -224,8 +108,6 @@ export async function GET() {
     `CREATE INDEX IF NOT EXISTS "MarketplaceListing_isActive_createdAt_idx" ON "MarketplaceListing"("isActive","createdAt")`,
     `CREATE INDEX IF NOT EXISTS "MarketplaceListing_category_idx" ON "MarketplaceListing"("category")`,
   ];
-
-  const results: { sql: string; ok: boolean; error?: string }[] = [];
 
   for (const sql of statements) {
     try {

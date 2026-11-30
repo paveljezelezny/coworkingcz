@@ -1,6 +1,6 @@
 'use client';
 
-// PDCoworkingDetail — Paper Diary detail coworkingu.
+// PDCoworkingDetail - Paper Diary detail coworkingu.
 // Bere object coworkingu z server stránky (resolved + DB overrides aplikované)
 // a vyrenderuje hero / amenities / popis / ceník / kontakt / mapa.
 // Improvizuje doplňky, které mockup nepokrývá: foto galerie, popis, mapa.
@@ -9,6 +9,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { AMENITY_LABELS } from '@/lib/types';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
+import { OPERATOR } from '@/lib/operator';
 import { NotebookPaper, Washi, Stamp, PhotoPlaceholder } from './primitives';
 
 export interface PDDetailCoworking {
@@ -21,6 +22,8 @@ export interface PDDetailCoworking {
   email?: string | null;
   website?: string | null;
   shortDescription?: string | null;
+  /** Provozuje ho provozovatel platformy, což se musí přiznat. */
+  operatorOwned?: boolean;
   description?: string | null;
   accessWarning?: string | null;
   isVerified?: boolean;
@@ -38,7 +41,27 @@ export interface PDDetailCoworking {
   };
   openingHours?: Record<string, string>;
   location?: { lat: number; lng: number };
+  /** Veřejný slug (customSlug vlastníka, jinak interní). */
+  publicSlug?: string;
+  /** Odkaz na stránku města, nebo na katalog s filtrem města. */
+  cityHref?: string;
+  /** Tarify nad rámec pěti základních cen, jen pokud je prostor v datech má. */
+  tariffs?: Array<{ id: string; name: string; price: number | null; period: string; description?: string; bookingUrl?: string }>;
+  /** Volný text o službách. */
+  services?: string | null;
+  /** Další prostory ve stejném městě nebo kraji (interní odkazy). */
+  related?: Array<{ name: string; href: string; address: string }>;
+  relatedLabel?: string;
 }
+
+const PERIOD_LABEL: Record<string, string> = {
+  hour: 'za hodinu', day: 'za den', week: 'za týden', month: 'za měsíc', year: 'za rok', 'one-time': 'jednorázově',
+};
+
+const SECTION_LABEL: React.CSSProperties = {
+  fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted,
+  margin: '0 0 10px', textTransform: 'uppercase', fontWeight: 400, lineHeight: 'inherit',
+};
 
 const TONE_BY_CITY: Record<string, 'amber' | 'moss' | 'coral' | 'accent' | 'ink'> = {
   Praha: 'accent', Brno: 'moss', Ostrava: 'coral', Plzeň: 'amber',
@@ -52,6 +75,8 @@ const DAY_LABEL: Record<string, string> = {
 export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
   const [activePhoto, setActivePhoto] = useState(0);
   const tone = TONE_BY_CITY[cw.city] || 'ink';
+  const cityName = cw.city.split('·')[0].trim();
+  const tariffs = (cw.tariffs || []).filter((t) => t && typeof t.name === 'string' && t.name.trim() !== '');
   const photos = cw.photos || [];
   const mainPhoto = photos.find((p) => p.isPrimary) || photos[0];
   const otherPhotos = photos.filter((p) => p !== mainPhoto).slice(0, 4);
@@ -70,11 +95,17 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', background: PD.paperLt, fontFamily: PD_FONT_BODY }}>
       {/* Breadcrumb */}
-      <div style={{ padding: '12px 24px', fontFamily: PD_FONT_MONO, fontSize: 11, color: PD.inkMuted, letterSpacing: 1, textTransform: 'uppercase', borderBottom: `1px dashed ${PD.rule}` }} className="md:!px-14">
+      <nav aria-label="Drobečková navigace" style={{ padding: '12px 24px', fontFamily: PD_FONT_MONO, fontSize: 11, color: PD.inkMuted, letterSpacing: 1, textTransform: 'uppercase', borderBottom: `1px dashed ${PD.rule}` }} className="md:!px-14">
         <Link href="/coworkingy" style={{ color: PD.inkMuted, textDecoration: 'none' }}>← coworkingy</Link>
         <span style={{ margin: '0 8px' }}>/</span>
+        {cw.cityHref && (
+          <>
+            <Link href={cw.cityHref} style={{ color: PD.inkMuted, textDecoration: 'none' }}>{cityName}</Link>
+            <span style={{ margin: '0 8px' }}>/</span>
+          </>
+        )}
         <span style={{ color: PD.ink }}>{cw.name}</span>
-      </div>
+      </nav>
 
       {/* Hero */}
       <div className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr]" style={{ minHeight: 380 }}>
@@ -108,8 +139,24 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
             </p>
           )}
 
+          {cw.operatorOwned && (
+            <p
+              style={{
+                fontSize: 12, lineHeight: 1.5, color: PD.inkSoft, margin: '0 0 18px',
+                padding: '8px 12px', border: `1px dashed ${PD.rule}`, background: PD.paperWhite,
+              }}
+            >
+              Tento prostor provozuje {OPERATOR.name}, tedy stejná firma, která provozuje
+              COWORKINGS.cz. Na zařazení do katalogu ani na pořadí ve výpisu to nemá vliv, viz{' '}
+              <Link href="/podminky" style={{ color: PD.coral, textDecoration: 'underline' }}>
+                obchodní podmínky
+              </Link>
+              .
+            </p>
+          )}
+
           {/* Prices table */}
-          {priceRows.length > 0 && (
+          {priceRows.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 8, marginBottom: 18 }}>
               {priceRows.slice(0, 3).map((p) => (
                 <div key={p.l} style={{ border: `1.5px solid ${PD.rule}`, background: PD.paperWhite, padding: '8px 12px' }}>
@@ -117,6 +164,13 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
                   <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 19, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink }}>{p.v}</div>
                 </div>
               ))}
+            </div>
+          ) : (
+            <div style={{ border: `1.5px dashed ${PD.rule}`, background: PD.paperWhite, padding: '10px 14px', marginBottom: 18 }}>
+              <div style={{ fontFamily: PD_FONT_MONO, fontSize: 10, color: PD.inkMuted, letterSpacing: 1, textTransform: 'uppercase' }}>Ceník</div>
+              <div style={{ fontSize: 14, color: PD.inkSoft, marginTop: 2 }}>
+                Ceny neuvádíme, ověřte je prosím u provozovatele.
+              </div>
             </div>
           )}
 
@@ -147,7 +201,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
         </div>
       )}
 
-      {/* Access warning — červené upozornění (např. není pro veřejnost, rekonstrukce) */}
+      {/* Access warning - červené upozornění (např. není pro veřejnost, rekonstrukce) */}
       {cw.accessWarning && (
         <div style={{ padding: '14px 24px', background: '#fef2f2', borderTop: `1px solid ${PD.rule}`, borderBottom: `2px solid #dc2626` }} className="md:!pl-24 md:!pr-14">
           <p style={{ fontSize: 14, lineHeight: 1.5, color: '#b91c1c', fontWeight: 600, margin: 0, maxWidth: 720, whiteSpace: 'pre-line' }}>
@@ -157,10 +211,18 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
       )}
 
       {/* Description */}
+      {!cw.description && (
+        <div style={{ padding: '24px', background: PD.paper, borderTop: `1px solid ${PD.rule}` }} className="md:!pl-24 md:!pr-14 md:!py-8">
+          <h2 style={SECTION_LABEL}>- O prostoru</h2>
+          <p style={{ fontSize: 15, lineHeight: 1.6, color: PD.inkSoft, margin: 0, maxWidth: 720 }}>
+            Popis zatím nemáme. Jste provozovatel? <a href="/pro-coworkingy" style={{ color: PD.accent }}>Převezměte profil</a> a doplňte ho.
+          </p>
+        </div>
+      )}
       {cw.description && (
         <div style={{ padding: '32px 24px', background: PD.paper, borderTop: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-14 md:!py-10">
           <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
-          <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, marginBottom: 10, textTransform: 'uppercase' }}>— O prostoru</div>
+          <h2 style={SECTION_LABEL}>- O prostoru</h2>
           <p style={{ fontSize: 15, lineHeight: 1.6, color: PD.inkSoft, margin: 0, maxWidth: 720, whiteSpace: 'pre-line' }}>
             {cw.description}
           </p>
@@ -172,7 +234,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
         {cw.amenities && cw.amenities.length > 0 && (
           <NotebookPaper style={{ padding: '24px' }}>
             <div className="md:!pl-20 md:!pr-10 md:!py-6">
-              <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, marginBottom: 10, textTransform: 'uppercase' }}>— Vybavení</div>
+              <h2 style={SECTION_LABEL}>- Vybavení</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2" style={{ gap: 4 }}>
                 {cw.amenities.map((a) => (
                   <div key={a} style={{ fontSize: 13, color: PD.ink, padding: '5px 0', borderBottom: `1px dotted ${PD.ruleSoft}` }}>
@@ -198,7 +260,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
         )}
 
         <div style={{ padding: '24px', background: PD.paperLt }} className="md:!pl-10 md:!pr-14 md:!py-6">
-          <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, marginBottom: 10, textTransform: 'uppercase' }}>— Otevírací doba & kontakt</div>
+          <h2 style={SECTION_LABEL}>- Otevírací doba & kontakt</h2>
           {cw.openingHours && Object.keys(cw.openingHours).length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: '60px 1fr', fontSize: 13, rowGap: 3, marginBottom: 16 }}>
               {(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const).map((d) => {
@@ -229,7 +291,7 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
       {/* Full pricing if more rows */}
       {priceRows.length > 3 && (
         <div style={{ padding: '24px', background: PD.paper, borderTop: `1px solid ${PD.rule}` }} className="md:!pl-24 md:!pr-14 md:!py-8">
-          <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, marginBottom: 10, textTransform: 'uppercase' }}>— Kompletní ceník</div>
+          <h2 style={SECTION_LABEL}>- Kompletní ceník</h2>
           <div className="grid grid-cols-2 md:grid-cols-5" style={{ gap: 10 }}>
             {priceRows.map((p) => (
               <div key={p.l} style={{ border: `1.5px solid ${PD.rule}`, background: PD.paperWhite, padding: '10px 12px' }}>
@@ -241,7 +303,59 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
         </div>
       )}
 
-      {/* Claim — decentní poznámka pro provozovatele */}
+      {/* Tarify a služby - jen pokud je prostor v datech má */}
+      {(tariffs.length > 0 || cw.services) && (
+        <div style={{ padding: '24px', background: PD.paperLt, borderTop: `1px solid ${PD.rule}` }} className="md:!pl-24 md:!pr-14 md:!py-8">
+          {tariffs.length > 0 && (
+            <>
+              <h2 style={SECTION_LABEL}>- Tarify a členství</h2>
+              <div style={{ maxWidth: 820, marginBottom: cw.services ? 22 : 0 }}>
+                {tariffs.map((t) => (
+                  <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 0', borderBottom: `1px dotted ${PD.rule}`, alignItems: 'baseline', flexWrap: 'wrap' }}>
+                    <div style={{ flex: '1 1 320px' }}>
+                      <h3 style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 17, fontWeight: 500, letterSpacing: '-0.015em', color: PD.ink, margin: 0 }}>{t.name}</h3>
+                      {t.description && <p style={{ fontSize: 13, lineHeight: 1.5, color: PD.inkSoft, margin: '2px 0 0' }}>{t.description}</p>}
+                    </div>
+                    <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 17, fontWeight: 500, color: PD.ink, whiteSpace: 'nowrap' }}>
+                      {t.price != null ? `${new Intl.NumberFormat('cs-CZ').format(t.price)} Kč ${PERIOD_LABEL[t.period] ?? ''}` : 'na vyžádání'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {cw.services && (
+            <>
+              <h2 style={SECTION_LABEL}>- Služby</h2>
+              <p style={{ fontSize: 15, lineHeight: 1.6, color: PD.inkSoft, margin: 0, maxWidth: 720, whiteSpace: 'pre-line' }}>{cw.services}</p>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Další prostory v okolí - interní odkazy mezi detaily, městem a mapou */}
+      {cw.related && cw.related.length > 0 && (
+        <div style={{ padding: '24px', background: PD.paper, borderTop: `1px solid ${PD.rule}` }} className="md:!pl-24 md:!pr-14 md:!py-8">
+          <h2 style={SECTION_LABEL}>- Další coworkingy: {cw.relatedLabel}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 10, maxWidth: 1100 }}>
+            {cw.related.map((r) => (
+              <Link key={r.href} href={r.href} style={{ border: `1px solid ${PD.rule}`, background: PD.paperWhite, padding: '10px 14px', textDecoration: 'none', display: 'block' }}>
+                <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 16, fontWeight: 500, letterSpacing: '-0.015em', color: PD.ink }}>{r.name}</div>
+                <div style={{ fontSize: 12, color: PD.inkMuted }}>{r.address}</div>
+              </Link>
+            ))}
+          </div>
+          <div style={{ marginTop: 14, display: 'flex', gap: 18, flexWrap: 'wrap', fontFamily: PD_FONT_HAND, fontSize: 18 }}>
+            {cw.cityHref && (
+              <Link href={cw.cityHref} style={{ color: PD.margin, textDecoration: 'none' }}>→ všechny coworkingy: {cityName}</Link>
+            )}
+            <Link href="/mapa" style={{ color: PD.margin, textDecoration: 'none' }}>→ mapa coworkingů</Link>
+            <Link href="/coworkingy/ceny" style={{ color: PD.margin, textDecoration: 'none' }}>→ kolik stojí coworking</Link>
+          </div>
+        </div>
+      )}
+
+      {/* Claim - decentní poznámka pro provozovatele */}
       <div style={{ padding: '18px 24px', background: PD.paperLt, borderTop: `1px dashed ${PD.rule}`, display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }} className="md:!px-14">
         <span style={{ fontFamily: PD_FONT_HAND, fontSize: 19, color: PD.inkSoft }}>
           Provozuješ tento coworking?

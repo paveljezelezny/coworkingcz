@@ -15,7 +15,7 @@ interface ActiveCow {
 const FEATURES = [
   { icon: '👥', title: 'Členové', desc: 'Přehled aktivních členů, end dates, automatické připomínky před koncem členství.', tone: PD.accent },
   { icon: '💳', title: 'Fakturace', desc: 'Generuje faktury, pošle je e-mailem, sleduje platby. QR kódy pro rychlý převod.', tone: PD.amber },
-  { icon: '📱', title: 'QR platby', desc: 'Každá faktura má SPAYD QR kód — člen zaplatí naskenováním z bankovní aplikace.', tone: PD.moss },
+  { icon: '📱', title: 'QR platby', desc: 'Každá faktura má SPAYD QR kód - člen zaplatí naskenováním z bankovní aplikace.', tone: PD.moss },
   { icon: '📊', title: 'Přehled', desc: 'Dashboard se stavem členů, faktur a plateb na jednom místě. Bez Excelu.', tone: PD.coral },
   { icon: '🏷️', title: 'Plány', desc: 'Definuj day pass, fix desk, virtual office. Cenotvorba, slevy, balíčky.', tone: PD.accent },
   { icon: '🎯', title: 'Marketing', desc: 'Tvůj profil v adresáři, SEO, push do marketplace, eventy. Vidí tě 10k+ coworkerů.', tone: PD.amber },
@@ -64,7 +64,7 @@ export default function CowOsPage() {
             🐄 šuplík provozovatele ↘
           </div>
           <h1 className="text-[44px] md:text-[88px]" style={{ fontFamily: PD_FONT_DISPLAY, letterSpacing: '-0.025em', lineHeight: 0.95, fontWeight: 500, margin: '0 0 14px', color: PD.ink, textWrap: 'balance', maxWidth: 1000 }}>
-            COW.OS — operační systém{' '}
+            COW.OS - operační systém{' '}
             <span style={{ fontStyle: 'italic', fontWeight: 400, color: PD.accent }}>pro tvůj coworking</span>.
           </h1>
           <p style={{ fontSize: 17, lineHeight: 1.5, color: PD.inkSoft, margin: 0, maxWidth: 680 }}>
@@ -96,10 +96,10 @@ export default function CowOsPage() {
             </svg>
           </div>
 
-          {/* CTA — 4 stavy podle session a stavu coworkingu/cow.os */}
+          {/* CTA - 4 stavy podle session a stavu coworkingu/cow.os */}
           <div style={{ display: 'flex', gap: 12, marginTop: 32, flexWrap: 'wrap' }}>
             {(() => {
-              // 1) Loading / unauthenticated — public marketing CTA
+              // 1) Loading / unauthenticated - public marketing CTA
               if (status !== 'authenticated' || !cowsChecked) {
                 return (
                   <>
@@ -113,7 +113,7 @@ export default function CowOsPage() {
                 );
               }
 
-              // 2) Authenticated bez claimu — push do claim flow
+              // 2) Authenticated bez claimu - push do claim flow
               if (activeCows.length === 0) {
                 return (
                   <>
@@ -127,7 +127,7 @@ export default function CowOsPage() {
                 );
               }
 
-              // 3 + 4) Authenticated s claimem — rozliš podle cow.os subscription
+              // 3 + 4) Authenticated s claimem - rozliš podle cow.os subscription
               const firstCow = activeCows[0];
               if (firstCow.hasCowOs) {
                 return (
@@ -171,7 +171,7 @@ export default function CowOsPage() {
       <div style={{ padding: '40px 24px 30px', background: PD.paperLt, borderTop: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-14 md:!py-12">
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
         <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-          — Co COW.OS umí
+          - Co COW.OS umí
         </div>
         <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 28 }} className="md:!text-[32px]">
           Šest věcí, co ti ušetří týden v měsíci
@@ -204,7 +204,7 @@ export default function CowOsPage() {
       <div style={{ padding: '40px 24px', background: PD.paper, borderTop: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-14 md:!py-12">
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
         <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-          — Jak to rozjedeš
+          - Jak to rozjedeš
         </div>
         <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 28 }} className="md:!text-[32px]">
           Tři kroky, žádný onboarding poplatek
@@ -212,7 +212,7 @@ export default function CowOsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 24 }}>
           {[
             { n: '01', t: 'Najdi svůj coworking', d: 'Najdi se v adresáři. Pokud tam ještě nejsi, založ profil zdarma.', c: PD.accent },
-            { n: '02', t: 'Nárokuj si profil', d: 'Pošli claim — ověříme, že jsi provozovatel. Trvá to obvykle do 24 h.', c: PD.amber },
+            { n: '02', t: 'Nárokuj si profil', d: 'Pošli claim - ověříme, že jsi provozovatel. Trvá to obvykle do 24 h.', c: PD.amber },
             { n: '03', t: 'Aktivuj COW.OS', d: 'Vyber plán, zaplať. Hned dostaneš přístup do admin dashboardu.', c: PD.moss },
           ].map((step, i) => (
             <div key={i} style={{ background: PD.paperWhite, border: `1.5px solid ${step.c}`, padding: '22px 20px', position: 'relative' }}>

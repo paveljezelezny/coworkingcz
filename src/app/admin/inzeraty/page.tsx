@@ -232,7 +232,7 @@ export default function AdminInzeratyPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell">
-                        <p className="text-gray-800">{listing.user?.name ?? '—'}</p>
+                        <p className="text-gray-800">{listing.user?.name ?? '-'}</p>
                         <p className="text-xs text-gray-400">{listing.user?.email}</p>
                       </td>
                       <td className="px-4 py-3 hidden sm:table-cell">
@@ -306,13 +306,13 @@ export default function AdminInzeratyPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                             <div>
                               <p className="font-semibold text-gray-700 mb-1">Popis</p>
-                              <p className="text-gray-600">{listing.description || '—'}</p>
+                              <p className="text-gray-600">{listing.description || '-'}</p>
                             </div>
                             <div className="space-y-1">
                               <p><span className="font-semibold text-gray-700">Cena:</span> {listing.price ? `${listing.price} Kč` : 'neuvedena'}</p>
-                              <p><span className="font-semibold text-gray-700">Kontakt:</span> {listing.contactEmail || '—'}</p>
-                              <p><span className="font-semibold text-gray-700">Lokace:</span> {listing.location || '—'}</p>
-                              <p><span className="font-semibold text-gray-700">Uživatel ID:</span> <span className="font-mono text-xs">{listing.user?.id ?? '—'}</span></p>
+                              <p><span className="font-semibold text-gray-700">Kontakt:</span> {listing.contactEmail || '-'}</p>
+                              <p><span className="font-semibold text-gray-700">Lokace:</span> {listing.location || '-'}</p>
+                              <p><span className="font-semibold text-gray-700">Uživatel ID:</span> <span className="font-mono text-xs">{listing.user?.id ?? '-'}</span></p>
                             </div>
                           </div>
                         </td>

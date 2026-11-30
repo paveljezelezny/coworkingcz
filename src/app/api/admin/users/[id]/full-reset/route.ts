@@ -39,7 +39,7 @@ async function logAudit(claimId: string, action: string, actorUserId: string | n
  *   - CowOsBillingProfile, Plan, Member, Invoice (pro tyto coworkingy)
  *   - Degrade role z 'coworking_admin' na 'coworker' (super_admin nedegraduje)
  *
- * Reset NIČÍ user account — jen rozpojuje vlastnictví coworkingů.
+ * Reset NIČÍ user account - jen rozpojuje vlastnictví coworkingů.
  * Audit log entries se ZACHOVÁVAJÍ (cascade delete by je smazal, ale chceme historii).
  * Pending claims OD JINÝCH userů na tytéž coworkingy ZŮSTÁVAJÍ.
  *
@@ -59,7 +59,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   // Zjisti, jaké coworkingy user vlastnil (CoworkingEdit) nebo měl approved claim
-  // — to jsou ty, jejichž cow.os data potřebujeme odstranit.
+  // - to jsou ty, jejichž cow.os data potřebujeme odstranit.
   const owned = await prisma.coworkingEdit.findMany({
     where: { userId: targetUserId },
     select: { coworkingSlug: true },
@@ -140,7 +140,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     } catch (e) { console.error('[reset] subscription:', (e as Error).message); }
   }
 
-  // Edit — jen ty co user vlastní
+  // Edit - jen ty co user vlastní
   try {
     const ed = await prisma.coworkingEdit.deleteMany({
       where: { userId: targetUserId },
@@ -148,7 +148,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     counts.coworkingEdits = ed.count;
   } catch (e) { console.error('[reset] edits:', (e as Error).message); }
 
-  // Claims — všechny statusy
+  // Claims - všechny statusy
   try {
     const cl = await prisma.coworkingClaim.deleteMany({
       where: { userId: targetUserId },

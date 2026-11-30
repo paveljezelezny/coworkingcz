@@ -1,6 +1,6 @@
 'use client';
 
-// Super-admin sekce Pozvánky — seznam emailů ze pre-landingu.
+// Super-admin sekce Pozvánky - seznam emailů ze pre-landingu.
 // Akce: označit jako odeslané/redeemed, smazat, přidat poznámku, copy email do schránky.
 
 import { useState, useEffect, useMemo } from 'react';
@@ -234,12 +234,12 @@ export default function AdminPozvankyPage() {
                       <div>{[inv.utmSource, inv.utmMedium].filter(Boolean).join(' / ')}</div>
                     )}
                     {inv.source && <div className="truncate" title={inv.source}>{inv.source}</div>}
-                    {!inv.utmCampaign && !inv.utmSource && !inv.source && <span className="text-gray-300">—</span>}
+                    {!inv.utmCampaign && !inv.utmSource && !inv.source && <span className="text-gray-300">-</span>}
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-600 max-w-[240px]">
                     {inv.note
                       ? <span title={inv.note}>{inv.note.length > 60 ? inv.note.slice(0, 60) + '…' : inv.note}</span>
-                      : <span className="text-gray-300">—</span>}
+                      : <span className="text-gray-300">-</span>}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button

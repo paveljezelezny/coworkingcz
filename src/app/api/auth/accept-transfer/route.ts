@@ -66,11 +66,26 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Odesílatel musí coworking pořád vlastnit. Když o něj mezitím přišel
+  // (admin ho převedl jinam, reset účtu), stará pozvánka by jinak příjemci
+  // dala schválený claim vedle skutečného vlastníka.
+  const senderStillOwns = await prisma.coworkingClaim.findFirst({
+    where: { userId: transfer.fromUserId, coworkingSlug: transfer.coworkingSlug, status: 'approved' },
+    select: { id: true },
+  });
+  if (!senderStillOwns) {
+    await prisma.coworkingTransfer.updateMany({
+      where: { id: transfer.id, status: 'pending' },
+      data: { status: 'cancelled' },
+    });
+    return NextResponse.redirect(new URL('/prihlaseni?error=transfer-cancelled', req.url));
+  }
+
   try {
     const slug = transfer.coworkingSlug;
     const fromUserId = transfer.fromUserId;
 
-    // Atomic transaction: token claim first (idempotence — replay-safe), then mutations.
+    // Atomic transaction: token claim first (idempotence - replay-safe), then mutations.
     // Explicit timeout: ~10 sequential queries; Prisma default 5 s je těsný přes pooler.
     await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // 0. Claim the token: pending → accepted atomically. Second click = count 0 → abort.
@@ -155,7 +170,7 @@ export async function GET(req: NextRequest) {
       new URL('/spravce?transfer=accepted', req.url)
     );
   } catch (error) {
-    // Dvojklik / e-mail prefetch: transfer už proběhl — z pohledu uživatele úspěch, ne chyba.
+    // Dvojklik / e-mail prefetch: transfer už proběhl - z pohledu uživatele úspěch, ne chyba.
     if (error instanceof Error && error.message === 'transfer-already-processed') {
       return NextResponse.redirect(new URL('/spravce?transfer=accepted', req.url));
     }

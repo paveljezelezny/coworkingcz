@@ -1,6 +1,6 @@
 /**
  * COW.OS email templates.
- * Plain template-string approach — fast build, no extra deps.
+ * Plain template-string approach - fast build, no extra deps.
  * If/when we want React Email components, migrate file-by-file.
  *
  * Every template returns { subject, html, text } so the email worker
@@ -84,7 +84,7 @@ const layoutHtml = (innerHtml: string, footerNote = '') => `<!doctype html>
 </body></html>`;
 
 export function invoiceIssued(p: InvoiceIssuedProps) {
-  const subject = `Nová faktura ${p.invoiceNumber} — ${p.coworkingName}`;
+  const subject = `Nová faktura ${p.invoiceNumber} - ${p.coworkingName}`;
   const html = layoutHtml(`
     <h1 style="font-size:22px;margin:0 0 16px;">Vystavili jsme vám fakturu</h1>
     <p>Dobrý den ${p.memberName},</p>
@@ -146,7 +146,7 @@ Zobrazit tarify: ${p.pricingUrl}`;
 }
 
 export function paymentFailed(p: PaymentFailedProps) {
-  const subject = `Platba selhala — ${p.coworkingName}`;
+  const subject = `Platba selhala - ${p.coworkingName}`;
   const html = layoutHtml(`
     <h1 style="font-size:22px;margin:0 0 16px;">Platba selhala</h1>
     <p>Dobrý den ${p.memberName},</p>
@@ -188,7 +188,7 @@ interface ClaimDecisionProps {
   name: string | null;
   coworkingName: string;
   approved: boolean;
-  /** absolute URL — na /spravce/[slug] při schválení, na /spravce/coworkingy při zamítnutí */
+  /** absolute URL - na /spravce/[slug] při schválení, na /spravce/coworkingy při zamítnutí */
   actionUrl: string;
 }
 
@@ -229,7 +229,7 @@ Profil: https://coworkings.cz/profil/cow-os`;
 }
 
 // ─── AUTH FLOW (password reset, email verification, welcome) ─────────────────
-// Vlastní layout — auth e-maily nejsou COW.OS workflow.
+// Vlastní layout - auth e-maily nejsou COW.OS workflow.
 // Čistá paper-diary plocha s coworkings.cz brandem.
 
 const authLayout = (innerHtml: string) => `<!doctype html>
@@ -252,7 +252,7 @@ const authLayout = (innerHtml: string) => `<!doctype html>
   </table>
 </body></html>`;
 
-// 1) Žádost o reset hesla — odkaz s tokenem, vyprší za N hodin
+// 1) Žádost o reset hesla - odkaz s tokenem, vyprší za N hodin
 interface PasswordResetRequestProps {
   name: string | null;
   email: string;
@@ -306,14 +306,14 @@ export function passwordChanged(p: PasswordChangedProps) {
     <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#3a3a3a;text-align:left;">
       Pokud jsi to nebyl/a ty, někdo má přístup k tvému e-mailu. Okamžitě
       <a href="https://coworkings.cz/prihlaseni/zapomenute-heslo" style="color:#c76a54;">znovu resetuj heslo</a>
-      a kontaktuj nás na pavel@pracovna.cz.
+      a napiš nám na info@coworkings.cz.
     </p>
   `);
   const text = `${greeting}
 
 Tvoje heslo pro účet ${p.email} bylo změněno ${fmtDate(p.changedAt)}.
 
-Pokud jsi to nebyl/a ty, znovu resetuj heslo na https://coworkings.cz/prihlaseni/zapomenute-heslo a napiš nám na pavel@pracovna.cz.`;
+Pokud jsi to nebyl/a ty, znovu resetuj heslo na https://coworkings.cz/prihlaseni/zapomenute-heslo a napiš nám na info@coworkings.cz.`;
   return { subject, html, text };
 }
 
@@ -336,7 +336,7 @@ export function emailVerification(p: EmailVerificationProps) {
       <a href="${p.verifyUrl}" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fdfbf4;text-decoration:none;font-weight:600;border-radius:4px;">Ověřit e-mail →</a>
     </p>
     <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#6b6558;text-align:left;">
-      Odkaz vyprší za 24 hodin. Pokud jsi se neregistroval/a, ignoruj e-mail — bez ověření se s účtem nic neděje.
+      Odkaz vyprší za 24 hodin. Pokud jsi se neregistroval/a, ignoruj e-mail - bez ověření se s účtem nic neděje.
     </p>
   `);
   const text = `${greeting}
@@ -363,12 +363,12 @@ export function registrationWelcome(p: RegistrationWelcomeProps) {
       Máš účet (${p.email}) plně aktivní. Pár tipů, kde začít:
     </p>
     <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.7;color:#3a3a3a;text-align:left;">
-      <li><a href="https://coworkings.cz/coworkingy" style="color:#2e5fa1;">Prozkoumej coworkingy</a> — všech 90+ v Česku</li>
-      <li><a href="https://coworkings.cz/udalosti" style="color:#2e5fa1;">Mrkni na události</a> — co se kde děje</li>
-      <li><a href="https://coworkings.cz/profil" style="color:#2e5fa1;">Doplň si profil</a> — ostatní coworkeři tě poznají</li>
+      <li><a href="https://coworkings.cz/coworkingy" style="color:#2e5fa1;">Prozkoumej coworkingy</a> - všech 90+ v Česku</li>
+      <li><a href="https://coworkings.cz/udalosti" style="color:#2e5fa1;">Mrkni na události</a> - co se kde děje</li>
+      <li><a href="https://coworkings.cz/profil" style="color:#2e5fa1;">Doplň si profil</a> - ostatní coworkeři tě poznají</li>
     </ul>
     <p style="margin:24px 0 0;font-family:'Bradley Hand','Caveat',cursive;font-size:22px;color:#c76a54;text-align:left;">
-      Brzy na viděnou! — tým Cokoliv s.r.o.
+      Brzy na viděnou! - tým COWORKINGS.cz
     </p>
   `);
   const text = `${greeting}
@@ -381,12 +381,12 @@ Kde začít:
   • Profil:     https://coworkings.cz/profil
 
 Brzy na viděnou!
-— tým Cokoliv s.r.o.`;
+- tým COWORKINGS.cz`;
   return { subject, html, text };
 }
 
 // ── Pre-launch invite (waitlist) ──────────────────────────────────────────────
-// Vlastní layout — pre-launch waitlist není COW.OS workflow, takže nechceme
+// Vlastní layout - pre-launch waitlist není COW.OS workflow, takže nechceme
 // COW.OS branding hlavičky. Čistá paper-diary plocha s coworkings.cz brandem.
 
 interface InviteConfirmationProps {
@@ -417,7 +417,7 @@ const preLaunchLayout = (innerHtml: string) => `<!doctype html>
 </body></html>`;
 
 export function inviteConfirmation(_p: InviteConfirmationProps) {
-  const subject = 'Jsi na seznamu — díky! ✉️ COWORKINGS.cz';
+  const subject = 'Jsi na seznamu - díky! ✉️ COWORKINGS.cz';
   const html = preLaunchLayout(`
     <h1 style="margin:0 0 14px;font-size:22px;font-weight:700;line-height:1.3;color:#1a1a1a;">
       Díky! Zapsali jsme tě na seznam.
@@ -427,11 +427,11 @@ export function inviteConfirmation(_p: InviteConfirmationProps) {
       kterým se dostaneš dovnitř <strong>dřív než ostatní</strong>.
     </p>
     <p style="margin:0 0 28px;font-size:16px;line-height:1.55;color:#3a3a3a;">
-      Mezitím makáme &mdash; a kdyby tě v hlavě napadla
+      Mezitím makáme - a kdyby tě v hlavě napadla
       jakákoliv otázka, můžeš na tenhle email rovnou odpovědět.
     </p>
     <p style="margin:0;font-family:'Bradley Hand','Caveat',cursive;font-size:24px;color:#c76a54;">
-      Brzy na viděnou! &mdash; tým Cokoliv s.r.o.
+      Brzy na viděnou! - tým COWORKINGS.cz
     </p>
   `);
   const text = [
@@ -440,11 +440,11 @@ export function inviteConfirmation(_p: InviteConfirmationProps) {
     'Jakmile COWORKINGS.cz spustíme, dostaneš od nás osobní pozvánku s kódem,',
     'kterým se dostaneš dovnitř dřív než ostatní.',
     '',
-    'Mezitím makáme — a kdyby tě v hlavě napadla jakákoliv otázka,',
+    'Mezitím makáme - a kdyby tě v hlavě napadla jakákoliv otázka,',
     'můžeš na tenhle email rovnou odpovědět.',
     '',
     'Brzy na viděnou!',
-    '— tým Cokoliv s.r.o.',
+    '- tým COWORKINGS.cz',
   ].join('\n');
   return { subject, html, text };
 }

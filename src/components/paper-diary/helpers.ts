@@ -1,4 +1,4 @@
-// Paper Diary — server-safe utility helpers.
+// Paper Diary - server-safe utility helpers.
 // Tyto funkce jsou volané ze server components (app/page.tsx atd.) i klientů,
 // proto NEMOHOU žít v 'use client' modulu.
 

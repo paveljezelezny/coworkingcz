@@ -1,3 +1,4 @@
+import { validateCoworkingEdit } from '@/lib/validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -32,7 +33,7 @@ async function resolveEdit(urlSlug: string) {
 
 /**
  * Přístup má: super_admin, edit.userId, NEBO uživatel s approved CoworkingClaim
- * na tento coworkingSlug (zdroj pravdy vlastnictví — edit.userId mohl být
+ * na tento coworkingSlug (zdroj pravdy vlastnictví - edit.userId mohl být
  * dříve přepsán admin zásahem).
  */
 async function canManage(edit: { userId: string; coworkingSlug: string }, session: { user: { id: string; role?: string } }) {
@@ -45,7 +46,7 @@ async function canManage(edit: { userId: string; coworkingSlug: string }, sessio
   return !!claim;
 }
 
-// GET /api/coworkings/[slug]/edit — load edit data for owner
+// GET /api/coworkings/[slug]/edit - load edit data for owner
 export async function GET(req: NextRequest, { params }: RouteParams) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   });
 }
 
-// PUT /api/coworkings/[slug]/edit — save edits
+// PUT /api/coworkings/[slug]/edit - save edits
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -111,7 +112,19 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       if (key in body) sanitized[key] = body[key];
     }
 
-    // Merge přes existující data — kompletní náhrada by smazala klíče mimo
+    // Editor posílá i rozpracované prázdné řádky fotek - ty tiše zahodíme.
+    if (Array.isArray(sanitized.photos)) {
+      sanitized.photos = sanitized.photos.filter(
+        (p: any) => !(p && typeof p === 'object' && typeof p.url === 'string' && !p.url.trim())
+      );
+    }
+
+    const invalid = validateCoworkingEdit(sanitized);
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 });
+    }
+
+    // Merge přes existující data - kompletní náhrada by smazala klíče mimo
     // allowed list (deleted/isActive/isVerified/isFeatured/location od adminů)
     const prior = (edit.data as Record<string, any> | null) ?? {};
     const updated = await prisma.coworkingEdit.update({

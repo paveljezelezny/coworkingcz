@@ -63,7 +63,7 @@ function ClaimModal({ coworking, isTransfer, onClose, onSubmitted }: ClaimModalP
             <h2 className="text-xl font-bold text-gray-900">
               {isTransfer ? 'Žádost o převod' : 'Přivlastnit si coworking'}
             </h2>
-            <p className="text-sm text-gray-600 mt-1">{coworking.name} — {coworking.city}</p>
+            <p className="text-sm text-gray-600 mt-1">{coworking.name} - {coworking.city}</p>
           </div>
           <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded">
             <X className="w-5 h-5 text-gray-500" />
@@ -171,6 +171,10 @@ export default function PrivlastnitPage() {
   const router = useRouter();
   const [allCoworkings, setAllCoworkings] = useState<CoworkingSpace[]>([]);
   const [statuses, setStatuses] = useState<Record<string, Status>>({});
+  // Slugy, na které už mám jakoukoli žádost (včetně zamítnuté). POST
+  // /api/claims druhou žádost stejného uživatele odmítne bez ohledu na status
+  // té první, takže podle toho skrýváme obě tlačítka.
+  const [myClaimSlugs, setMyClaimSlugs] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('');
@@ -187,9 +191,21 @@ export default function PrivlastnitPage() {
     Promise.all([
       fetch('/api/coworkings').then(r => (r.ok ? r.json() : [])).catch(() => []),
       fetch('/api/coworking-edits/bulk-status').then(r => (r.ok ? r.json() : { statuses: {} })).catch(() => ({ statuses: {} })),
-    ]).then(([cws, { statuses: s }]) => {
+      // bulk-status vrací jen jeden status na coworking a vlastnictví má
+      // přednost. Zamítnutá žádost se tak schová pod 'owned_by_other',
+      // jakmile coworking mezitím někdo začne spravovat. Vlastní žádosti
+      // proto čteme zvlášť.
+      fetch('/api/claims').then(r => (r.ok ? r.json() : { claims: [] })).catch(() => ({ claims: [] })),
+    ]).then(([cws, { statuses: s }, { claims }]) => {
       setAllCoworkings(Array.isArray(cws) ? cws : []);
       setStatuses(s || {});
+      const mine = new Set<string>();
+      if (Array.isArray(claims)) {
+        for (const c of claims) {
+          if (c && typeof c.coworkingSlug === 'string') mine.add(c.coworkingSlug);
+        }
+      }
+      setMyClaimSlugs(mine);
     }).finally(() => setLoading(false));
   }, [sessionStatus, router]);
 
@@ -283,8 +299,13 @@ export default function PrivlastnitPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filtered.map(cw => {
           const s: Status = (statuses[cw.slug] || 'free') as Status;
-          const canClaim = s === 'free' || s === 'rejected_mine';
-          const canTransfer = s === 'owned_by_other';
+          // Zamítnutá žádost se v DB nemaže, jen dostane status 'rejected',
+          // a POST /api/claims druhou žádost od stejného uživatele odmítne -
+          // u přivlastnění i u převodu. Obě tlačítka by tedy jen vyhodila
+          // chybu, místo nich nabízíme kontakt.
+          const hasOwnClaim = myClaimSlugs.has(cw.slug);
+          const canClaim = s === 'free' && !hasOwnClaim;
+          const canTransfer = s === 'owned_by_other' && !hasOwnClaim;
           return (
             <div key={cw.slug} className="bg-white border border-gray-200 rounded-lg p-4 flex items-start gap-3">
               <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex-shrink-0 flex items-center justify-center text-white font-bold text-lg">
@@ -324,6 +345,18 @@ export default function PrivlastnitPage() {
                       Požádat o převod
                     </button>
                   )}
+                  {s === 'rejected_mine' && (
+                    <span className="ml-auto text-xs text-gray-500 text-right">
+                      Žádost zamítnuta - napiš na{' '}
+                      <a href="mailto:info@coworkings.cz" className="text-blue-600 underline">info@coworkings.cz</a>
+                    </span>
+                  )}
+                  {s === 'owned_by_other' && hasOwnClaim && (
+                    <span className="ml-auto text-xs text-gray-500 text-right">
+                      Žádost už jsi jednou podal - napiš na{' '}
+                      <a href="mailto:info@coworkings.cz" className="text-blue-600 underline">info@coworkings.cz</a>
+                    </span>
+                  )}
                   {s === 'owned_by_me' && (
                     <Link
                       href={`/spravce/${cw.slug}`}
@@ -353,6 +386,8 @@ export default function PrivlastnitPage() {
           onClose={() => setModal(null)}
           onSubmitted={(newStatus) => {
             setStatuses(prev => ({ ...prev, [modal.coworking.slug]: newStatus }));
+            // Žádost už v DB je, takže další na stejný coworking neprojde.
+            setMyClaimSlugs(prev => new Set(prev).add(modal.coworking.slug));
             setModal(null);
           }}
         />

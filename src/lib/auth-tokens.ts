@@ -1,7 +1,7 @@
 // Token helpery pro password reset a email verification.
-// Reuse Prisma model `VerificationToken` — rozlišujeme přes prefix v `identifier`:
-//   • `email@x.com`           — email verification po registraci
-//   • `pwreset:email@x.com`   — password reset request
+// Reuse Prisma model `VerificationToken` - rozlišujeme přes prefix v `identifier`:
+//   • `email@x.com`           - email verification po registraci
+//   • `pwreset:email@x.com`   - password reset request
 // Token sám (sloupec `token`) je vždy hex 64 znaků (32 bytes), unikátní napříč modelem.
 
 import { randomBytes, createHash, timingSafeEqual } from 'crypto';
@@ -18,7 +18,7 @@ export function generateToken(): string {
   return randomBytes(32).toString('hex');
 }
 
-/** SHA-256 hash tokenu — ukládáme jen hash, ne plain. */
+/** SHA-256 hash tokenu - ukládáme jen hash, ne plain. */
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -52,7 +52,7 @@ export async function createPasswordResetToken(email: string): Promise<{ token: 
 
 /**
  * Ověří plain reset token a vrátí email, ke kterému patří.
- * Token nemaže — to dělá explicitně až po úspěšném update hesla.
+ * Token nemaže - to dělá explicitně až po úspěšném update hesla.
  * Vrací null pokud token neexistuje nebo vypršel.
  */
 export async function findPasswordResetEmail(plainToken: string): Promise<string | null> {
@@ -78,7 +78,7 @@ export async function consumePasswordResetToken(plainToken: string): Promise<voi
 
 /**
  * Vytvoří verification token pro registraci.
- * Ukládáme PLAIN token (existing register flow) — později můžeme přepnout na hash,
+ * Ukládáme PLAIN token (existing register flow) - později můžeme přepnout na hash,
  * teď zachováváme zpětnou kompatibilitu s `/api/auth/verify-email` co existuje.
  */
 export async function createEmailVerificationToken(email: string): Promise<{ token: string; expires: Date }> {
@@ -92,7 +92,7 @@ export async function createEmailVerificationToken(email: string): Promise<{ tok
   return { token, expires };
 }
 
-/** Validace hesla — minimum requirements. */
+/** Validace hesla - minimum requirements. */
 export function validatePassword(pw: string): { ok: boolean; reason?: string } {
   if (!pw || typeof pw !== 'string') return { ok: false, reason: 'Heslo je povinné.' };
   if (pw.length < 8) return { ok: false, reason: 'Heslo musí mít aspoň 8 znaků.' };

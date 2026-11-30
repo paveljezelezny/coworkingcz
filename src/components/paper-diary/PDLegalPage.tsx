@@ -1,4 +1,4 @@
-// PDLegalPage — sdílený wrapper pro statické legal stránky (podminky, soukromi, cookies).
+// PDLegalPage - sdílený wrapper pro statické legal stránky (podminky, soukromi, cookies).
 // Server component. Bere title, hand subtitle, effective date a children (sekce).
 
 import React from 'react';
@@ -43,7 +43,7 @@ export function PDLegalPage({
   );
 }
 
-// Helper section — for use inside PDLegalPage children
+// Helper section - for use inside PDLegalPage children
 export function PDLegalSection({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <section style={{ marginTop: 28 }}>

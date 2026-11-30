@@ -1,4 +1,4 @@
-// GET /api/admin/invitations  — vrátí všechny pozvánky (super_admin only).
+// GET /api/admin/invitations  - vrátí všechny pozvánky (super_admin only).
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';

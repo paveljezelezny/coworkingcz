@@ -146,7 +146,7 @@ export default function BulkImportPage() {
         _rowNum: i + 2, // +2 because: +1 for header, +1 for 1-indexed
       }));
 
-      // Client-side preview validation (visual only — server is the source of truth)
+      // Client-side preview validation (visual only - server is the source of truth)
       const planNames = new Set(plans.map(p => p.name.toLowerCase()));
       parsedRows.forEach(row => {
         if (!row.email || !row.name) {
@@ -154,7 +154,7 @@ export default function BulkImportPage() {
         } else if (!row.email.includes('@')) {
           row._error = 'Neplatný email';
         } else if (row.planName && !planNames.has(row.planName.toLowerCase()) && !defaultPlanId) {
-          row._error = `Plán "${row.planName}" nenalezen — nastavte výchozí plán`;
+          row._error = `Plán "${row.planName}" nenalezen - nastavte výchozí plán`;
         }
       });
 
@@ -235,7 +235,7 @@ export default function BulkImportPage() {
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
           <div className="flex items-start justify-between gap-4 mb-3">
             <div>
-              <h2 className="font-semibold text-gray-900 mb-1">Krok 1 — Stáhni šablonu</h2>
+              <h2 className="font-semibold text-gray-900 mb-1">Krok 1 - Stáhni šablonu</h2>
               <p className="text-sm text-gray-600">
                 Otevři v Excelu nebo Google Sheets, vyplň své členy, ulož jako CSV (UTF-8). Povinné sloupce: <code className="bg-gray-100 px-1 rounded">email</code>, <code className="bg-gray-100 px-1 rounded">name</code>.
               </p>
@@ -260,7 +260,7 @@ export default function BulkImportPage() {
 
         {/* Step 2: Default plan */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-3">Krok 2 — Výchozí plán (nepovinné)</h2>
+          <h2 className="font-semibold text-gray-900 mb-3">Krok 2 - Výchozí plán (nepovinné)</h2>
           <p className="text-sm text-gray-600 mb-3">
             Pokud řádek v CSV nemá vyplněný <code className="bg-gray-100 px-1 rounded">planName</code>, použije se tento plán. Pokud máš v CSV vyplněné planName, tato volba se ignoruje.
           </p>
@@ -269,7 +269,7 @@ export default function BulkImportPage() {
             onChange={e => setDefaultPlanId(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">— bez výchozího plánu —</option>
+            <option value="">- bez výchozího plánu -</option>
             {plans.filter(p => p.isActive).map(p => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.basePrice} Kč / {p.billingInterval === 'yearly' ? 'rok' : 'měsíc'})
@@ -285,7 +285,7 @@ export default function BulkImportPage() {
 
         {/* Step 3: Upload */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
-          <h2 className="font-semibold text-gray-900 mb-3">Krok 3 — Nahraj soubor</h2>
+          <h2 className="font-semibold text-gray-900 mb-3">Krok 3 - Nahraj soubor</h2>
           <div
             className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:bg-gray-50 cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
@@ -327,7 +327,7 @@ export default function BulkImportPage() {
           <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-gray-900">
-                Krok 4 — Náhled ({parsed.length} řádků)
+                Krok 4 - Náhled ({parsed.length} řádků)
               </h2>
               <div className="flex items-center gap-4 text-sm">
                 <span className="flex items-center gap-1 text-green-700">
@@ -359,7 +359,7 @@ export default function BulkImportPage() {
                       <td className="px-3 py-2 text-gray-500">{row._rowNum}</td>
                       <td className="px-3 py-2">{row.email}</td>
                       <td className="px-3 py-2">{row.name}</td>
-                      <td className="px-3 py-2">{row.planName || (defaultPlanId ? '(výchozí)' : <span className="text-red-600">—</span>)}</td>
+                      <td className="px-3 py-2">{row.planName || (defaultPlanId ? '(výchozí)' : <span className="text-red-600">-</span>)}</td>
                       <td className="px-3 py-2">{row.company || ''}</td>
                       <td className="px-3 py-2">
                         {row._error ? (

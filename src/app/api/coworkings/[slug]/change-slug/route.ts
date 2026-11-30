@@ -63,7 +63,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   if (newSlug.length < SLUG_MIN || newSlug.length > SLUG_MAX) {
     return NextResponse.json(
-      { error: `Slug musí být ${SLUG_MIN}–${SLUG_MAX} znaků` },
+      { error: `Slug musí být ${SLUG_MIN}-${SLUG_MAX} znaků` },
       { status: 400 }
     );
   }
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         now
       );
     } catch (err) {
-      // SlugRedirect table may not exist yet — not critical, continue
+      // SlugRedirect table may not exist yet - not critical, continue
       console.warn('SlugRedirect insert failed (table may not exist):', err);
     }
   }
@@ -168,7 +168,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     // If customSlug column doesn't exist yet (before migration), this will fail
     console.error('Change slug update failed:', err);
     return NextResponse.json(
-      { error: 'Slug nelze změnit — databáze ještě nebyla migrována. Zkuste znovu po nasazení.' },
+      { error: 'Slug nelze změnit - databáze ještě nebyla migrována. Zkuste znovu po nasazení.' },
       { status: 503 }
     );
   }

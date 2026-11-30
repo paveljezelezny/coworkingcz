@@ -2,12 +2,12 @@ import React from 'react';
 import { PD } from './tokens';
 
 /**
- * Brand logo coworkings.cz — značka "C" s tečkou + wordmark.
- * Oranžová je brandová konstanta loga (jasnější než PD.coral) — nepoužívat jinde v UI.
+ * Brand logo coworkings.cz - značka "C" s tečkou + wordmark.
+ * Oranžová je brandová konstanta loga (jasnější než PD.coral) - nepoužívat jinde v UI.
  */
 export const LOGO_ORANGE = '#ee5a3a';
 
-const LOGO_FONT = '"Quicksand", "Inter Tight", system-ui, sans-serif';
+const LOGO_FONT = 'var(--font-quicksand), var(--font-inter-tight), system-ui, sans-serif';
 
 export function PDLogoMark({ size = 30, ink = PD.ink }: { size?: number; ink?: string }) {
   return (
@@ -19,7 +19,7 @@ export function PDLogoMark({ size = 30, ink = PD.ink }: { size?: number; ink?: s
       aria-hidden="true"
       style={{ display: 'block', flexShrink: 0 }}
     >
-      {/* "C" — otevřený prstenec s kulatými konci, ústí vpravo */}
+      {/* "C" - otevřený prstenec s kulatými konci, ústí vpravo */}
       <path
         d="M 43.5 14.7 A 22 22 0 1 0 43.5 49.3"
         stroke={ink}
@@ -33,7 +33,7 @@ export function PDLogoMark({ size = 30, ink = PD.ink }: { size?: number; ink?: s
 
 interface PDLogoProps {
   variant?: 'horizontal' | 'stacked';
-  /** Barva "C" a textu "coworkings" — na tmavém podkladu předej PD.paperWhite. */
+  /** Barva "C" a textu "coworkings" - na tmavém podkladu předej PD.paperWhite. */
   ink?: string;
   /** Výška značky v px; velikost textu se dopočítá. */
   markSize?: number;

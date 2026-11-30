@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { safeUrl } from '@/lib/safe-url';
+import { validateEventImageUrl } from '@/lib/validation';
 
 type SessionUser = { id?: string; role?: string } & Record<string, unknown>;
 
@@ -21,7 +23,7 @@ async function ownerCheck(id: string, session: { user?: SessionUser } | null) {
 }
 
 // ---------------------------------------------------------------------------
-// PATCH — full event update (owner only)
+// PATCH - full event update (owner only)
 // ---------------------------------------------------------------------------
 
 export async function PATCH(
@@ -36,6 +38,18 @@ export async function PATCH(
 
   const body = await req.json();
 
+  // Obrázek musí projít stejnou kontrolou jako při zakládání eventu: tahle
+  // cesta ho ukládá z editace v profilu, takže bez validace by se do DB dostala
+  // libovolně velká data URL nebo nebezpečné schéma.
+  let imageUrl: string | null = null;
+  if (body.imageUrl !== undefined) {
+    const image = validateEventImageUrl(body.imageUrl);
+    if (!image.ok) {
+      return NextResponse.json({ error: image.error }, { status: image.status });
+    }
+    imageUrl = image.value;
+  }
+
   const updated = await prisma.event.update({
     where: { id: params.id },
     data: {
@@ -49,8 +63,8 @@ export async function PATCH(
       ...(body.price !== undefined ? { price: !body.isFree && body.price ? parseFloat(body.price) : null } : {}),
       ...(body.maxAttendees !== undefined ? { maxAttendees: body.maxAttendees ? parseInt(body.maxAttendees) : null } : {}),
       ...(body.location !== undefined ? { location: body.location?.trim() || null } : {}),
-      ...(body.externalUrl !== undefined ? { externalUrl: body.externalUrl?.trim() || null } : {}),
-      ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl?.trim() || null } : {}),
+      ...(body.externalUrl !== undefined ? { externalUrl: safeUrl(body.externalUrl) } : {}),
+      ...(body.imageUrl !== undefined ? { imageUrl } : {}),
       ...(body.coworkingSlug !== undefined ? { coworkingSlug: body.coworkingSlug } : {}),
     },
   });
@@ -59,7 +73,7 @@ export async function PATCH(
 }
 
 // ---------------------------------------------------------------------------
-// DELETE — remove event (owner only)
+// DELETE - remove event (owner only)
 // ---------------------------------------------------------------------------
 
 export async function DELETE(

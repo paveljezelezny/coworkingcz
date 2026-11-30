@@ -251,7 +251,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
     try {
       if (transferMode === 'terminate') {
         // "Terminate" = send email to us (info@coworkings.cz)
-        // We just show confirmation — the user sees "napište nám na info@coworkings.cz"
+        // We just show confirmation - the user sees "napište nám na info@coworkings.cz"
         setShowTransferModal(false);
         setTransferMode(null);
         window.location.href = `mailto:info@coworkings.cz?subject=Ukončení správy coworkingu: ${params.slug}&body=${encodeURIComponent(transferMessage || `Chci ukončit správu coworkingu ${params.slug}.`)}`;
@@ -305,9 +305,15 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
   };
 
   const updateHours = (day: string, value: string) => {
+    // Základ musí být merged, ne prev.openingHours. Override se do veřejných dat
+    // vkládá mělkým sloučením {...base, ...override}, takže kdyby se uložil jen
+    // den, který správce zrovna přepsal, zbylých šest dní by z webu zmizelo.
     setFormData((prev) => ({
       ...prev,
-      openingHours: { ...(prev.openingHours ?? {}), [day]: value },
+      openingHours: {
+        ...(prev.openingHours ?? (baseCoworking?.openingHours as unknown as Record<string, string>) ?? {}),
+        [day]: value,
+      },
     }));
   };
 
@@ -416,15 +422,21 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
     { id: 'amenities', label: 'Vybavení', icon: <Wifi className="w-4 h-4" /> },
     { id: 'pricing', label: 'Ceny', icon: <DollarSign className="w-4 h-4" /> },
     { id: 'photos', label: 'Fotografie', icon: <Image className="w-4 h-4" /> },
-    { id: 'rooms', label: 'Místnosti', icon: <DoorOpen className="w-4 h-4" /> },
-    { id: 'media', label: 'Video & 3D', icon: <Globe className="w-4 h-4" /> },
-    { id: 'deal', label: 'Special Deal', icon: <Tag className="w-4 h-4" /> },
+    // Taby Místnosti, Video & 3D a Special Deal jsou schované: ukládaly data,
+    // která veřejný profil nikde nezobrazí, takže správce vyplňoval do prázdna.
+    // Obsah tabů i ukládání v API zůstávají, až je detail začne zobrazovat,
+    // stačí vrátit tyhle tři řádky:
+    // { id: 'rooms', label: 'Místnosti', icon: <DoorOpen className="w-4 h-4" /> },
+    // { id: 'media', label: 'Video & 3D', icon: <Globe className="w-4 h-4" /> },
+    // { id: 'deal', label: 'Special Deal', icon: <Tag className="w-4 h-4" /> },
   ];
 
   return (
     <div>
-      {/* Top bar */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-30">
+      {/* Top bar - záměrně bez sticky: globální PDNav drží top:0 (z-50) a
+          sub-taby layoutu top:70, takže druhá sticky lišta nahoře se pod ně
+          schová i s tlačítkem Uložit. Uložit proto sedí ve spodní liště. */}
+      <div className="bg-white border-b border-gray-200">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/spravce" className="text-gray-500 hover:text-gray-700 flex-shrink-0">
@@ -436,18 +448,6 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {savedAt && !error && (
-              <span className="text-xs text-green-600 flex items-center gap-1 hidden sm:flex">
-                <CheckCircle className="w-3.5 h-3.5" />
-                Uloženo {savedAt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}
-              </span>
-            )}
-            {error && (
-              <span className="text-xs text-red-600 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {error}
-              </span>
-            )}
             <Link
               href={`/coworking/${slugInfo?.effectiveSlug ?? params.slug}`}
               target="_blank"
@@ -456,18 +456,6 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
               <ExternalLink className="w-4 h-4" />
               <span className="hidden sm:inline">Náhled</span>
             </Link>
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60"
-            >
-              {saving ? (
-                <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-              {saving ? 'Ukládám...' : 'Uložit'}
-            </button>
           </div>
         </div>
       </div>
@@ -554,7 +542,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
                       onChange={(e) => update('description', e.target.value)}
                       rows={6}
                       className="input-field w-full resize-none"
-                      placeholder="Popište svůj coworking podrobně – atmosféra, community, co nabízíte, proč k vám přijít..."
+                      placeholder="Popište svůj coworking podrobně - atmosféra, community, co nabízíte, proč k vám přijít..."
                     />
                   </div>
 
@@ -714,7 +702,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
                         }}
                         className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600"
                       >
-                        Po–Pá 8–20, víkend zavřeno
+                        Po-Pá 8-20, víkend zavřeno
                       </button>
                       <button
                         onClick={() => {
@@ -812,7 +800,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
                             <input
                               type="number"
                               min={0}
-                              placeholder="—"
+                              placeholder="-"
                               disabled={!entry.enabled}
                               value={entry.from ?? ''}
                               onChange={(e) => update('prices', {
@@ -896,7 +884,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
             {activeTab === 'rooms' && (
               <div className="space-y-6">
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-sm text-blue-800">
-                  <strong>Zasedací místnosti a prostory</strong> — přidejte místnosti, které mohou vaši členové a návštěvníci rezervovat.
+                  <strong>Zasedací místnosti a prostory</strong> - přidejte místnosti, které mohou vaši členové a návštěvníci rezervovat.
                   {merged.rooms.length > 0 && (
                     <span className="block mt-1 text-blue-600">{merged.rooms.length} {merged.rooms.length === 1 ? 'místnost' : merged.rooms.length < 5 ? 'místnosti' : 'místností'}</span>
                   )}
@@ -1261,18 +1249,6 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
             )}
 
             </div>
-
-            {/* Save button mobile */}
-            <div className="mt-4 sm:hidden">
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
-              >
-                <Save className="w-5 h-5" />
-                {saving ? 'Ukládám...' : 'Uložit změny'}
-              </button>
-            </div>
           </div>
         </div>
 
@@ -1437,6 +1413,38 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
         </div>
       </div>
 
+      {/* Spodní lišta s uložením - drží se u dolního okraje okna, takže Uložit
+          je dosažitelné i uprostřed dlouhého formuláře. Nahoře to nejde:
+          PDNav (top:0, z-50) a sub-taby layoutu (top:70) tam už sedí. */}
+      <div className="sticky bottom-0 z-30 bg-white border-t border-gray-200">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-end gap-3">
+          {savedAt && !error && (
+            <span className="text-xs text-green-600 flex items-center gap-1">
+              <CheckCircle className="w-3.5 h-3.5" />
+              Uloženo {savedAt.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+          {error && (
+            <span className="text-xs text-red-600 flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5" />
+              {error}
+            </span>
+          )}
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="flex items-center gap-1.5 px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60"
+          >
+            {saving ? (
+              <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            {saving ? 'Ukládám...' : 'Uložit změny'}
+          </button>
+        </div>
+      </div>
+
       {/* ===== Transfer Modal ===== */}
       {showTransferModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -1537,7 +1545,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
               <div className="space-y-4">
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                   <p className="text-sm text-red-800">
-                    <strong>Ukončení administrace</strong> — napíšete nám email na info@coworkings.cz
+                    <strong>Ukončení administrace</strong> - napíšete nám email na info@coworkings.cz
                     s žádostí o ukončení správy. Data coworkingu a členů zůstanou v systému.
                   </p>
                 </div>

@@ -3,9 +3,10 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { hasPaidAccess } from '@/lib/membership';
+import { validateListingInput } from '@/lib/validation';
 
 // ---------------------------------------------------------------------------
-// GET — public listings (paginated) OR ?mine=true for current user's listings
+// GET - public listings (paginated) OR ?mine=true for current user's listings
 // ---------------------------------------------------------------------------
 
 export async function GET(req: NextRequest) {
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // Public — paginated, single JOIN query (no N+1)
+  // Public - paginated, single JOIN query (no N+1)
   const whereExtra = category ? `AND ml.category = $1` : '';
   const queryArgs = category ? [category] : [];
 
@@ -84,6 +85,12 @@ export async function GET(req: NextRequest) {
 
   const total = Number(countResult[0]?.count ?? 0);
 
+  // Kontakt inzerenta je osobní údaj a nepatří anonymnímu návštěvníkovi ani
+  // robotovi. Dřív ho vracela i veřejná větev, a navíc s hlavičkou
+  // "Cache-Control: public", takže ho CDN mohla rozdat dál.
+  const viewer = await getServerSession(authOptions);
+  const canSeeContacts = !!viewer?.user?.id;
+
   const listings = rows.map((l) => ({
     id:           String(l.id),
     title:        String(l.title ?? ''),
@@ -95,8 +102,10 @@ export async function GET(req: NextRequest) {
     price:        l.price != null ? Number(l.price) : null,
     priceType:    l.priceType ? String(l.priceType) : null,
     location:     l.location ? String(l.location) : null,
-    contactEmail: l.contactEmail ? String(l.contactEmail) : null,
-    contactPhone: l.contactPhone ? String(l.contactPhone) : null,
+    contactEmail: canSeeContacts && l.contactEmail ? String(l.contactEmail) : null,
+    contactPhone: canSeeContacts && l.contactPhone ? String(l.contactPhone) : null,
+    // Aby UI poznalo rozdíl mezi "inzerát kontakt nemá" a "nejsi přihlášený".
+    hasContact:   !!(l.contactEmail || l.contactPhone),
     createdAt:    l.createdAt,
     userName:     l.userName ? String(l.userName) : 'Anonymní',
     userImage:    l.userImage ? String(l.userImage) : null,
@@ -104,12 +113,18 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json(
     { listings, total, page, limit, pages: Math.ceil(total / limit) },
-    { headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=120' } }
+    {
+      headers: {
+        'Cache-Control': canSeeContacts
+          ? 'private, no-store'
+          : 'public, max-age=60, stale-while-revalidate=120',
+      },
+    }
   );
 }
 
 // ---------------------------------------------------------------------------
-// POST — create new listing
+// POST - create new listing
 // ---------------------------------------------------------------------------
 
 export async function POST(req: NextRequest) {
@@ -165,6 +180,8 @@ export async function POST(req: NextRequest) {
     if (!description?.trim())  return NextResponse.json({ error: 'Popis je povinný.' }, { status: 400 });
     if (!category)             return NextResponse.json({ error: 'Kategorie je povinná.' }, { status: 400 });
     if (!contactEmail?.trim()) return NextResponse.json({ error: 'Kontaktní e-mail je povinný.' }, { status: 400 });
+    const invalid = validateListingInput(body);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
     const tagArray: string[] = Array.isArray(tags)
       ? tags.filter(Boolean)

@@ -1763,7 +1763,7 @@ function ProfilPageInner() {
     setEditIsPhotoPublic(profile.isPhotoPublic);
     setEditAllowContact(profile.allowContact);
     const homeSlug = profile.homeCoworkingSlug ?? '';
-    // Detect if slug is "other" (not in list — will be resolved after coworkings load)
+    // Detect if slug is "other" (not in list - will be resolved after coworkings load)
     setEditHomeCoworking(homeSlug);
     setEditHomeCoworkingOther('');
     setEditAvatarUrl(profile.avatarUrl);
@@ -1913,7 +1913,7 @@ function ProfilPageInner() {
         <div className="bg-white rounded-xl border border-gray-200 p-6 sm:p-8 mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="flex items-center gap-5">
-              {/* Avatar — clickable in edit mode to change photo */}
+              {/* Avatar - clickable in edit mode to change photo */}
               <Avatar
                 name={profile.name}
                 image={isEditMode ? (editAvatarUrl ?? profile.image) : (profile.avatarUrl ?? profile.image)}
@@ -2062,7 +2062,7 @@ function ProfilPageInner() {
                     value={editBio}
                     onChange={e => setEditBio(e.target.value)}
                     rows={4}
-                    placeholder="Krátký popis — kdo jsi, na čem pracuješ, co tě zajímá..."
+                    placeholder="Krátký popis - kdo jsi, na čem pracuješ, co tě zajímá..."
                     className="input-field w-full resize-none"
                   />
                 </div>
@@ -2182,7 +2182,7 @@ function ProfilPageInner() {
                       }}
                       className="input-field w-full pl-10 pr-8 appearance-none"
                     >
-                      <option value="">— Nevybráno —</option>
+                      <option value="">- Nevybráno -</option>
                       {coworkingOptions.map(c => (
                         <option key={c.slug} value={c.slug}>{c.name}</option>
                       ))}
@@ -2333,7 +2333,7 @@ function ProfilPageInner() {
             {/* Doklady & předplatné */}
             <DokladySection />
 
-            {/* COW.OS — členství v coworkingách */}
+            {/* COW.OS - členství v coworkingách */}
             <Link
               href="/profil/cow-os"
               className="block bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl border border-amber-200 p-5 hover:shadow-md transition-shadow group"

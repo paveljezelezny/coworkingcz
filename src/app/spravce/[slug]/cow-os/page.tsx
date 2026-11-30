@@ -6,6 +6,24 @@ import Link from 'next/link';
 import { Users, FileText, BarChart3, Settings, AlertCircle, Loader, Tag, ShieldAlert, Pencil, Building2 } from 'lucide-react';
 import { coworkingsData } from '@/lib/data/coworkings';
 
+// COW.OS se při launchi veřejně neotevírá - běží jen jako teaser
+// „připravujeme" a zájem sbíráme mailem (rozhodnutí vlastníka 2026-09-04).
+// Existující předplatná běží dál.
+//
+// POZOR: jedno rozhodnutí hlídají DVĚ proměnné a musí se přepínat společně:
+//   COW_OS_ENABLED                     server, POST /api/cow-os/subscription.
+//                                      Bez něj vrací aktivace 403; výjimku má
+//                                      jen super_admin, aby šlo COW.OS
+//                                      testovat před spuštěním.
+//   NEXT_PUBLIC_COW_OS_SELF_ACTIVATION tahle stránka. Zapnutá ukazuje
+//                                      aktivační tlačítko místo teaseru.
+// Prefix NEXT_PUBLIC_ je nutný, protože hodnotu potřebuje prohlížeč, takže
+// serverovou proměnnou odsud přečíst nejde. Když se nastaví jen jedna,
+// UI a server si odporují: buď svítí tlačítko, které skončí na 403, nebo
+// teaser skrývá aktivaci, která už funguje. Obě patří do .env.example
+// i do Vercel env vars.
+const COW_OS_SELF_ACTIVATION = process.env.NEXT_PUBLIC_COW_OS_SELF_ACTIVATION === 'true';
+
 interface DashboardStats {
   activeMembers: number;
   issuedInvoices: number;
@@ -24,7 +42,7 @@ export default function COWOSPage() {
   const params = useParams();
   const slug = params?.slug as string;
 
-  // Resolve coworking display name — static data first, then DB override
+  // Resolve coworking display name - static data first, then DB override
   const [coworkingName, setCoworkingName] = useState<string>('');
 
   useEffect(() => {
@@ -67,18 +85,18 @@ export default function COWOSPage() {
           setStats(null);
         }
       } else if (res.status === 403) {
-        // User is not the owner of this coworking — deny access
+        // User is not the owner of this coworking - deny access
         setAccessDenied(true);
       } else if (res.status === 404) {
         setSubscription(null);
         setStats(null);
       } else {
-        // Don't block activation — just show the activation screen
+        // Don't block activation - just show the activation screen
         setSubscription(null);
         setStats(null);
       }
     } catch (err) {
-      // Network error — still allow activation attempt
+      // Network error - still allow activation attempt
       setSubscription(null);
       setStats(null);
     } finally {
@@ -139,7 +157,7 @@ export default function COWOSPage() {
     );
   }
 
-  // Access denied — user is not the coworking owner
+  // Access denied - user is not the coworking owner
   if (accessDenied) {
     return (
       <div className="flex items-center justify-center p-4" style={{minHeight:320}}>
@@ -175,9 +193,16 @@ export default function COWOSPage() {
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-600 text-white mb-4">
                 <BarChart3 className="w-8 h-8" />
               </div>
+              {!COW_OS_SELF_ACTIVATION && (
+                <span className="inline-flex items-center px-3 py-1 mb-3 rounded-full text-xs font-semibold bg-white text-blue-700 border border-blue-200">
+                  Připravujeme
+                </span>
+              )}
               <h1 className="text-3xl font-bold text-gray-900 mb-3">Vítejte v COW.OS</h1>
               <p className="text-gray-700 max-w-md mx-auto mb-8">
-                Kompletní systém pro správu členství, fakturaci a tarifu vašeho coworkingu. Spravujte své členy, vytvářejte faktury a sledujte výnosy na jednom místě.
+                {COW_OS_SELF_ACTIVATION
+                  ? 'Kompletní systém pro správu členství, fakturaci a tarifu vašeho coworkingu. Spravujte své členy, vytvářejte faktury a sledujte výnosy na jednom místě.'
+                  : 'Chystáme kompletní systém pro správu členství, fakturaci a tarify vašeho coworkingu. Členové, faktury i výnosy na jednom místě.'}
               </p>
             </div>
 
@@ -197,20 +222,35 @@ export default function COWOSPage() {
               </div>
 
               <div className="text-center">
-                <button
-                  onClick={handleActivate}
-                  disabled={activating}
-                  className="px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors inline-flex items-center gap-2"
-                >
-                  {activating ? (
-                    <>
-                      <Loader className="w-4 h-4 animate-spin" />
-                      Aktivuji...
-                    </>
-                  ) : (
-                    'Aktivovat COW.OS zdarma'
-                  )}
-                </button>
+                {COW_OS_SELF_ACTIVATION ? (
+                  <button
+                    onClick={handleActivate}
+                    disabled={activating}
+                    className="px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors inline-flex items-center gap-2"
+                  >
+                    {activating ? (
+                      <>
+                        <Loader className="w-4 h-4 animate-spin" />
+                        Aktivuji...
+                      </>
+                    ) : (
+                      'Aktivovat COW.OS zdarma'
+                    )}
+                  </button>
+                ) : (
+                  <div className="max-w-md mx-auto">
+                    <p className="text-sm text-gray-600 mb-4">
+                      COW.OS zatím nespouštíme pro všechny. Dokončujeme ho a otevřeme v další fázi.
+                      Ozvěte se nám a dáme vědět, jakmile ho půjde zapnout.
+                    </p>
+                    <a
+                      href="mailto:info@coworkings.cz?subject=Z%C3%A1jem%20o%20COW.OS"
+                      className="px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors inline-flex items-center gap-2"
+                    >
+                      Mám zájem o COW.OS
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </div>

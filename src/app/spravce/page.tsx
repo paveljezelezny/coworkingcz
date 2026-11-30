@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Building2, Settings, LogOut, Plus, ExternalLink, Clock, User, CheckCircle } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 
-/** Isolated component that reads searchParams — must be inside Suspense */
+/** Isolated component that reads searchParams - must be inside Suspense */
 function TransferBanner() {
   const searchParams = useSearchParams();
   if (searchParams.get('transfer') !== 'accepted') return null;
@@ -113,7 +113,7 @@ export default function SprvcePage() {
 
   return (
     <div>
-      {/* Topbar removed — PDAdminLayout poskytuje vrchní nav i sekci. */}
+      {/* Topbar removed - PDAdminLayout poskytuje vrchní nav i sekci. */}
       {false && (
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
@@ -158,7 +158,7 @@ export default function SprvcePage() {
           <p style={{ fontSize: 13, color: '#6b6558', marginTop: 4 }}>Spravuj profily svých coworkingů a udržuj informace aktuální.</p>
         </div>
 
-        {/* Stats row — PD style */}
+        {/* Stats row - PD style */}
         <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 14, marginBottom: 28 }}>
           <div style={{ background: '#fdfbf4', border: '1.5px solid #2e5fa1', boxShadow: '2px 3px 0 rgba(0,0,0,0.06)', padding: '12px 16px' }}>
             <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, letterSpacing: 1.5, color: '#2e5fa1', textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>Moje coworkingy</div>
@@ -166,7 +166,7 @@ export default function SprvcePage() {
           </div>
           <div style={{ background: '#fdfbf4', border: '1.5px solid #c59a3a', boxShadow: '2px 3px 0 rgba(0,0,0,0.06)', padding: '12px 16px' }}>
             <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, letterSpacing: 1.5, color: '#c59a3a', textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>Role</div>
-            <div style={{ fontFamily: '"Inter Tight", sans-serif', fontSize: 18, fontWeight: 500, letterSpacing: '-0.015em', color: '#1a1a1a', textTransform: 'capitalize' }}>{(session?.user as any)?.role?.replace('_', ' ') || '—'}</div>
+            <div style={{ fontFamily: '"Inter Tight", sans-serif', fontSize: 18, fontWeight: 500, letterSpacing: '-0.015em', color: '#1a1a1a', textTransform: 'capitalize' }}>{(session?.user as any)?.role?.replace('_', ' ') || '-'}</div>
           </div>
           <div style={{ background: '#fdfbf4', border: '1.5px solid #6d8862', boxShadow: '2px 3px 0 rgba(0,0,0,0.06)', padding: '12px 16px' }}>
             <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, letterSpacing: 1.5, color: '#6d8862', textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>Email</div>
@@ -290,7 +290,7 @@ export default function SprvcePage() {
                     ) : (
                       <Link href={`/spravce/${claim.coworkingSlug}/cow-os`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#1a1a1a', textDecoration: 'none' }}>
                         <span style={{ width: 16, height: 16, border: '1.5px solid #c59a3a', borderRadius: 2, flexShrink: 0 }} />
-                        <span><b>1. Aktivovat COW.OS</b> — vytvoř si subscription pro tento coworking →</span>
+                        <span><b>1. Aktivovat COW.OS</b> - vytvoř si subscription pro tento coworking →</span>
                       </Link>
                     )}
                     {/* Step 2: billing profile */}
@@ -302,7 +302,7 @@ export default function SprvcePage() {
                     ) : (
                       <Link href={`/spravce/${claim.coworkingSlug}/cow-os/nastaveni`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: ob.hasCowOs ? '#1a1a1a' : '#a09886', textDecoration: 'none', pointerEvents: ob.hasCowOs ? 'auto' : 'none' }}>
                         <span style={{ width: 16, height: 16, border: '1.5px solid #c59a3a', borderRadius: 2, flexShrink: 0 }} />
-                        <span><b>2. Vyplnit fakturační údaje</b> — IČO, banka, prefix faktur →</span>
+                        <span><b>2. Vyplnit fakturační údaje</b> - IČO, banka, prefix faktur →</span>
                       </Link>
                     )}
                     {/* Step 3: at least 1 plan */}
@@ -314,7 +314,7 @@ export default function SprvcePage() {
                     ) : (
                       <Link href={`/spravce/${claim.coworkingSlug}/cow-os/tarify`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: ob.hasCowOs ? '#1a1a1a' : '#a09886', textDecoration: 'none', pointerEvents: ob.hasCowOs ? 'auto' : 'none' }}>
                         <span style={{ width: 16, height: 16, border: '1.5px solid #c59a3a', borderRadius: 2, flexShrink: 0 }} />
-                        <span><b>3. Vytvořit tarify</b> — měsíční membership, day pass, ... →</span>
+                        <span><b>3. Vytvořit tarify</b> - měsíční membership, day pass, ... →</span>
                       </Link>
                     )}
                     {/* Step 4: at least 1 member */}
@@ -326,7 +326,7 @@ export default function SprvcePage() {
                     ) : (
                       <Link href={`/spravce/${claim.coworkingSlug}/cow-os/clenove/import`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: ob.hasCowOs ? '#1a1a1a' : '#a09886', textDecoration: 'none', pointerEvents: ob.hasCowOs ? 'auto' : 'none' }}>
                         <span style={{ width: 16, height: 16, border: '1.5px solid #c59a3a', borderRadius: 2, flexShrink: 0 }} />
-                        <span><b>4. Naimportovat členy</b> — hromadný CSV import →</span>
+                        <span><b>4. Naimportovat členy</b> - hromadný CSV import →</span>
                       </Link>
                     )}
                   </div>
@@ -342,7 +342,7 @@ export default function SprvcePage() {
         {pendingClaims.length > 0 && (
           <div style={{ marginTop: 26 }}>
             <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: 1.5, color: '#6b6558', textTransform: 'uppercase', fontWeight: 700, marginBottom: 10 }}>
-              — Čekající žádosti
+              - Čekající žádosti
             </div>
             <div style={{ display: 'grid', gap: 10 }}>
               {pendingClaims.map((c) => (

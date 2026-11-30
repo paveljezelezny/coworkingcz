@@ -125,7 +125,7 @@ export default function CowOsInvoicePage() {
 
   return (
     <div>
-      {/* Toolbar — hidden on print */}
+      {/* Toolbar - hidden on print */}
       <div className="print:hidden bg-white border-b px-6 py-3 flex items-center gap-4">
         <button
           onClick={() => router.push(`/spravce/${slug}/cow-os/fakturace`)}
@@ -143,7 +143,7 @@ export default function CowOsInvoicePage() {
         </div>
       </div>
 
-      {/* Invoice — A4 layout */}
+      {/* Invoice - A4 layout */}
       <div className="max-w-[210mm] mx-auto my-8 print:my-0 print:max-w-none">
         <div className="bg-white shadow-sm print:shadow-none p-12 print:p-10 min-h-[297mm]">
 

@@ -24,14 +24,13 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { plan } = body as { plan: string };
+    const plan = typeof body?.plan === 'string' ? body.plan : '';
 
-    const priceId = PRICE_MAP[plan];
+    // hasOwnProperty: jinak by plan "constructor" nebo "toString" vytáhl
+    // z prototypu funkci a poslal ji Stripu jako cenu.
+    const priceId = Object.prototype.hasOwnProperty.call(PRICE_MAP, plan) ? PRICE_MAP[plan] : undefined;
     if (!priceId) {
-      return NextResponse.json(
-        { error: `Neznámý plán: ${plan}. Zkontroluj STRIPE_PRICE_* env vars.` },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Tento plán teď nejde objednat.' }, { status: 400 });
     }
 
     const baseUrl = process.env.NEXTAUTH_URL || 'https://coworkingcz.vercel.app';
@@ -51,15 +50,28 @@ export async function POST(req: NextRequest) {
         customerId = newCustomer.id;
       }
     } catch {
-      // Non-fatal — checkout will create a customer automatically if this fails
+      // Non-fatal - checkout will create a customer automatically if this fails
     }
 
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
-      ...(customerId ? { customer: customerId } : { customer_email: session.user.email }),
-      // Metadata pro webhook — identifikace uživatele a plánu
+      ...(customerId
+        // customer_update: Stripe Tax potřebuje adresu zákazníka a u existujícího
+        // zákazníka si ji z checkoutu sám neuloží, dokud mu to nedovolíme.
+        ? { customer: customerId, customer_update: { address: 'auto' as const, name: 'auto' as const } }
+        : { customer_email: session.user.email }),
+      // Ceny v ceníku jsou bez DPH, takže daň musí připočítat Stripe Tax.
+      // Zapnutý Stripe Tax v dashboardu nestačí: každá checkout session si o něj
+      // musí říct. Bez tohohle řádku by zákazník DPH nikdy nezaplatil.
+      // Když Stripe Tax nastavený není, Stripe session odmítne a platba se
+      // nespustí, což je správně (viz LAUNCH_TODO -1.2d).
+      automatic_tax: { enabled: true },
+      billing_address_collection: 'required',
+      // Firmy si můžou zadat DIČ, objeví se pak na dokladu.
+      tax_id_collection: { enabled: true },
+      // Metadata pro webhook - identifikace uživatele a plánu
       metadata: {
         userId:    session.user.id || '',
         userEmail: session.user.email,
@@ -82,7 +94,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: checkoutSession.url });
   } catch (err) {
     console.error('[stripe/checkout] Error:', err);
-    const message = err instanceof Error ? err.message : 'Neznámá chyba';
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Text chyby od Stripu ven neposíláme (umí obsahovat interní ID a názvy
+    // nastavení), celý je v logu.
+    return NextResponse.json({ error: 'Platbu se nepodařilo zahájit. Zkus to prosím znovu.' }, { status: 500 });
   }
 }

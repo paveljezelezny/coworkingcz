@@ -1,8 +1,8 @@
 import { prisma } from '@/lib/prisma';
 
 /**
- * Paid tiers — anything above "free" (or null) that isn't expired.
- * Corporate has no mandatory expiry — active unless explicitly expired.
+ * Paid tiers - anything above "free" (or null) that isn't expired.
+ * Corporate has no mandatory expiry - active unless explicitly expired.
  */
 // small/medium/large = coworking_* plány (webhook tierFromPlan ukládá bez prefixu)
 const PAID_TIERS = new Set(['monthly', 'yearly', 'corporate', 'small', 'medium', 'large', 'trial_monthly', 'trial_yearly']);

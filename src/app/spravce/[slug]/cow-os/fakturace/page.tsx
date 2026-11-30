@@ -390,7 +390,8 @@ export default function InvoicingPage() {
                                 <FileText className="w-4 h-4" />
                               </button>
                             )}
-                            {invoice.status === 'issued' && (
+                            {/* Zaplatit jde i po splatnosti - cron překlápí issued do overdue */}
+                            {(invoice.status === 'issued' || invoice.status === 'overdue') && (
                               <button
                                 onClick={() => handleMarkPaid(invoice.id)}
                                 className="p-1.5 hover:bg-green-50 rounded text-gray-400 hover:text-green-700 transition-colors"
@@ -399,7 +400,10 @@ export default function InvoicingPage() {
                                 <Check className="w-4 h-4" />
                               </button>
                             )}
-                            {invoice.status !== 'cancelled' && invoice.status !== 'paid' && (
+                            {/* Zrušit umí server jen z issued a overdue: validTransitions
+                                v /api/cow-os/invoices nedovolí draft -> cancelled, takže
+                                tlačítko u konceptu jen vracelo 400. */}
+                            {(invoice.status === 'issued' || invoice.status === 'overdue') && (
                               <button
                                 onClick={() => handleCancel(invoice.id)}
                                 className="p-1.5 hover:bg-red-50 rounded text-gray-400 hover:text-red-700 transition-colors"

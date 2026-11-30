@@ -11,7 +11,7 @@ export interface CoworkingPrices {
   office: CoworkingPrice;    // kancelář
 }
 
-/** Flexibilní tarif/členství — coworking si může přidat libovolný počet variant nad rámec 5 fixních prices.
+/** Flexibilní tarif/členství - coworking si může přidat libovolný počet variant nad rámec 5 fixních prices.
  *  prices zůstávají jako "shop window" pro filtry; tariffs[] umožňují plný výčet členství s popisem. */
 export interface Tariff {
   id: string;
@@ -68,11 +68,11 @@ export interface CoworkingSpace {
   isActive: boolean;
   /** Pouze super_admin může nastavit */
   isVerified: boolean;
-  /** Pouze super_admin může nastavit — zobrazení v doporučených + první pozice ve filtrech */
+  /** Pouze super_admin může nastavit - zobrazení v doporučených + první pozice ve filtrech */
   isFeatured: boolean;
-  /** Special Deal — coworking si zapne při roční registraci */
+  /** Special Deal - coworking si zapne při roční registraci */
   specialDeal?: SpecialDeal;
-  /** Červené upozornění zobrazené nahoře detailu — např. "Není pro veřejnost", "Zavřeno na rekonstrukci". */
+  /** Červené upozornění zobrazené nahoře detailu - např. "Není pro veřejnost", "Zavřeno na rekonstrukci". */
   accessWarning?: string | null;
   amenities: string[];
   photos: Photo[];
@@ -86,7 +86,7 @@ export interface CoworkingSpace {
   // Event / venue
   hasEventSpace?: boolean;
   venueTypes?: string[];
-  // Services (volný text — výčet služeb, které coworking nabízí nad rámec amenities)
+  // Services (volný text - výčet služeb, které coworking nabízí nad rámec amenities)
   services?: string;
   // Flexibilní tarify (vedle fixních prices)
   tariffs?: Tariff[];
@@ -111,14 +111,18 @@ export interface Location {
   isPrimary: boolean;
 }
 
+/**
+ * Otevírací doba. Všechny dny jsou volitelné: prázdný objekt znamená
+ * "neuvádíme", ne "zavřeno". UI prázdnou dobu nerenderuje.
+ */
 export interface OpeningHours {
-  mon: string;
-  tue: string;
-  wed: string;
-  thu: string;
-  fri: string;
-  sat: string;
-  sun: string;
+  mon?: string;
+  tue?: string;
+  wed?: string;
+  thu?: string;
+  fri?: string;
+  sat?: string;
+  sun?: string;
 }
 
 export interface User {
@@ -160,7 +164,7 @@ export interface Event {
   price: number | null;
   isFree: boolean;
   imageUrl: string;
-  /** Odkaz na registraci / více informací — zadává se v adminu */
+  /** Odkaz na registraci / více informací - zadává se v adminu */
   url?: string | null;
 }
 

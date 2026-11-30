@@ -230,7 +230,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Plán nenalezen' }, { status: 404 });
     }
 
-    // Check if plan has members — if so, soft delete only
+    // Check if plan has members - if so, soft delete only
     const memberCount = await prisma.$queryRawUnsafe<{ count: string }[]>(
       `SELECT COUNT(*)::int as count FROM "CowOsMember" WHERE "planId" = $1`,
       id

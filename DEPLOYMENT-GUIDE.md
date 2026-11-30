@@ -1,4 +1,4 @@
-# COWORKINGS.cz — Deployment & Setup Guide
+# COWORKINGS.cz - Deployment & Setup Guide
 
 ---
 
@@ -10,7 +10,7 @@
 2. Název: `coworkings-cz`
 3. Popis: "Platforma pro coworkingové prostory v ČR"
 4. Zvol **Private** (nebo Public)
-5. NEKLIKEJ na "Add README" — to už máme
+5. NEKLIKEJ na "Add README" - to už máme
 6. Klikni **Create repository**
 
 ### Krok 2: Push z lokálu
@@ -80,7 +80,7 @@ To je perfektní pro MVP/demo. Všechno funguje, deploy je instant.
 ### Pro produkci doporučuji: **Neon** (PostgreSQL)
 
 #### Proč Neon?
-- Serverless PostgreSQL — platíš jen za to, co používáš
+- Serverless PostgreSQL - platíš jen za to, co používáš
 - Free tier: 0.5 GB storage, 3 GB transfer
 - Branching (jako git pro databázi!)
 - Nativní integrace s Vercel
@@ -154,7 +154,7 @@ LINKEDIN_CLIENT_SECRET=tvoje-linkedin-secret
 - Create App → Products → Sign In with LinkedIn
 
 ### 3. Vytvoř API route:
-Soubor `src/app/api/auth/[...nextauth]/route.ts` — to je další krok vývoje.
+Soubor `src/app/api/auth/[...nextauth]/route.ts` - to je další krok vývoje.
 
 ---
 
@@ -180,19 +180,19 @@ Pro příjem plateb za členství coworkingů a coworkerů:
 ## FÁZE 6: Další služby pro produkci
 
 ### Email (transakční):
-- **Resend** (https://resend.com) — free tier 100 emails/den
-- Nebo **Postmark** — spolehlivější pro business
+- **Resend** (https://resend.com) - free tier 100 emails/den
+- Nebo **Postmark** - spolehlivější pro business
 
 ### File Storage (fotky coworkingů):
-- **Cloudflare R2** — S3-kompatibilní, bez egress poplatků
-- Nebo **Uploadthing** — jednoduchý upload v Next.js
+- **Cloudflare R2** - S3-kompatibilní, bez egress poplatků
+- Nebo **Uploadthing** - jednoduchý upload v Next.js
 
 ### Analytics:
-- **Vercel Analytics** — zabudované
-- **Plausible** — privacy-first alternativa ke Google Analytics
+- **Vercel Analytics** - zabudované
+- **Plausible** - privacy-first alternativa ke Google Analytics
 
 ### Monitoring:
-- **Sentry** (https://sentry.io) — error tracking, free tier
+- **Sentry** (https://sentry.io) - error tracking, free tier
 
 ### SEO:
 - Sitemap: Přidej `src/app/sitemap.ts`

@@ -26,17 +26,27 @@ export async function GET(req: NextRequest) {
       expand: ['customer'],
     });
 
-    // Bezpečnostní kontrola — faktura musí patřit přihlášenému uživateli
+    // Bezpečnostní kontrola - faktura musí patřit přihlášenému uživateli
     // Fail-closed: bez ověřitelného vlastníka (chybějící/smazaný customer) přístup nedáme
     const customer = invoice.customer as Stripe.Customer | Stripe.DeletedCustomer | null;
     if (!customer || customer.deleted || customer.email !== session.user.email) {
       return NextResponse.json({ error: 'Přístup odepřen' }, { status: 403 });
     }
 
+    // Daň posíláme jen tehdy, když ji Stripe skutečně spočítal (zapnutý Stripe
+    // Tax). Ceník uvádí ceny bez DPH, takže daň k nim připočítává Stripe a my
+    // jeho čísla jen podáme dál. Když nepřijdou, necháme null a doklad to
+    // přizná, místo aby si rozpad vymyslel. Sazbu za Stripe nikdy nehádáme.
+    const taxTotal = Array.isArray(invoice.total_taxes) && invoice.total_taxes.length > 0
+      ? invoice.total_taxes.reduce((sum, t) => sum + (t.amount ?? 0), 0)
+      : null;
+
     return NextResponse.json({
       id:          invoice.id,
       number:      invoice.number,
       amount:      invoice.amount_paid,
+      tax:         taxTotal,
+      netAmount:   invoice.total_excluding_tax ?? null,
       currency:    invoice.currency.toUpperCase(),
       status:      invoice.status,
       date:        invoice.created,

@@ -181,8 +181,9 @@ export async function POST(req: NextRequest) {
     if (!items || items.length === 0) {
       // Auto-generate from member's plan
       const planResult = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
-        `SELECT * FROM "CowOsMembershipPlan" WHERE "id" = $1`,
-        member.planId
+        `SELECT * FROM "CowOsMembershipPlan" WHERE "id" = $1 AND "coworkingSlug" = $2`,
+        member.planId,
+        auth.coworkingSlug
       );
 
       if (planResult.length === 0) {
@@ -209,90 +210,108 @@ export async function POST(req: NextRequest) {
     const taxAmount = subtotal * taxRate;
     const total = subtotal + taxAmount;
 
-    // Claim invoice number atomically (single UPDATE … RETURNING — no read-compute-write race)
-    const claimRows = await prisma.$queryRawUnsafe<{ nextInvoiceNumber: number }[]>(
-      `UPDATE "CowOsBillingProfile"
-       SET "nextInvoiceNumber" = "nextInvoiceNumber" + 1
-       WHERE "coworkingSlug" = $1
-       RETURNING "nextInvoiceNumber"`,
-      auth.coworkingSlug
-    );
-    if (claimRows.length === 0) {
+    // Všechno, co se může podělat, spočítat ještě PŘED claimem čísla - ať chyba,
+    // která s číslováním nesouvisí, nespotřebuje pořadové číslo.
+    let iban = billing.iban as string | null;
+    if (!iban && billing.bankAccount) {
+      iban = czechAccountToIban(billing.bankAccount as string) || '';
+    }
+    // Příjemce platby v QR kódu je coworking (dodavatel), ne člen
+    const spaydRecipientName = String(billing.companyName ?? '').substring(0, 35);
+
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 14);
+
+    const invoicePrefix = billing.invoicePrefix as string;
+    const year = new Date().getFullYear();
+
+    const id = randomUUID();
+    const now = new Date();
+    const issueDate = new Date();
+
+    // Claim čísla faktury a INSERT v jedné transakci (stejně jako cron prolongace).
+    // Když INSERT spadne, rollback vrátí i číslo - v číselné řadě nevzniká mezera.
+    const claimed = await prisma.$transaction(async (tx) => {
+      // Claim invoice number atomically (single UPDATE … RETURNING - no read-compute-write race)
+      const claimRows = await tx.$queryRawUnsafe<{ nextInvoiceNumber: number }[]>(
+        `UPDATE "CowOsBillingProfile"
+         SET "nextInvoiceNumber" = "nextInvoiceNumber" + 1
+         WHERE "coworkingSlug" = $1
+         RETURNING "nextInvoiceNumber"`,
+        auth.coworkingSlug
+      );
+      if (claimRows.length === 0) {
+        return null;
+      }
+
+      // RETURNING vrací už inkrementovanou hodnotu - číslo této faktury je o 1 nižší (default 1 → první faktura 001)
+      const invoiceSeq = Number(claimRows[0].nextInvoiceNumber) - 1;
+      const invoiceNumber = `${invoicePrefix}-${String(invoiceSeq).padStart(3, '0')}`;
+      const variableSymbol = `${year}${String(invoiceSeq).padStart(3, '0')}`;
+
+      // Generate SPAYD QR code
+      const spaydString = iban
+        ? generateSpayd({
+            iban,
+            amount: total,
+            currency: 'CZK',
+            variableSymbol,
+            message: invoiceNumber,
+            dueDate,
+            recipientName: spaydRecipientName,
+          })
+        : '';
+
+      // $13::jsonb - "items" je JSONB, driver posílá řetězec jako text a bez přetypování
+      // by INSERT spadl na "column items is of type jsonb but expression is of type text".
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "CowOsInvoice"
+         ("id", "coworkingSlug", "memberId", "invoiceNumber", "issueDate", "dueDate",
+          "status", "subtotal", "taxRate", "taxAmount", "total", "currency", "items",
+          "supplierName", "supplierIco", "supplierDic", "supplierAddress",
+          "recipientName", "recipientIco", "recipientAddress",
+          "bankAccount", "iban", "variableSymbol", "qrPaymentCode", "notes", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)`,
+        id,
+        auth.coworkingSlug,
+        memberId,
+        invoiceNumber,
+        issueDate,
+        dueDate,
+        'draft',
+        subtotal,
+        taxRate,
+        taxAmount,
+        total,
+        'CZK',
+        JSON.stringify(invoiceItems),
+        billing.companyName,
+        billing.ico,
+        billing.dic,
+        billing.address,
+        member.name,
+        member.ico || null,
+        // "recipientAddress" je nullable a CowOsMember žádnou adresu nemá - necháváme prázdné.
+        // (Dřív se sem plnil member.company, což je název firmy, ne adresa.)
+        null,
+        // "bankAccount" je v DDL TEXT NOT NULL - při prázdném profilu posíláme prázdný řetězec, ne null.
+        (billing.bankAccount as string | null) || '',
+        iban || null,
+        variableSymbol,
+        spaydString || null,
+        notes,
+        now
+      );
+
+      return { invoiceNumber, variableSymbol };
+    });
+
+    if (!claimed) {
       return NextResponse.json(
         { error: 'Nejprve vyplňte fakturační údaje' },
         { status: 400 }
       );
     }
-    // RETURNING vrací už inkrementovanou hodnotu — číslo této faktury je o 1 nižší (default 1 → první faktura 001)
-    const invoiceSeq = Number(claimRows[0].nextInvoiceNumber) - 1;
-    const invoicePrefix = billing.invoicePrefix as string;
-    const invoiceNumber = `${invoicePrefix}-${String(invoiceSeq).padStart(3, '0')}`;
-
-    // Generate variable symbol
-    const year = new Date().getFullYear();
-    const variableSymbol = `${year}${String(invoiceSeq).padStart(3, '0')}`;
-
-    // Convert bank account to IBAN if needed
-    let iban = billing.iban as string | null;
-    if (!iban && billing.bankAccount) {
-      iban = czechAccountToIban(billing.bankAccount as string) || '';
-    }
-
-    // Generate SPAYD QR code
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 14);
-    const spaydString = iban
-      ? generateSpayd({
-          iban,
-          amount: total,
-          currency: 'CZK',
-          variableSymbol,
-          message: invoiceNumber,
-          dueDate,
-          recipientName: (billing.companyName as string).substring(0, 35),
-        })
-      : '';
-
-    // Insert invoice
-    const id = randomUUID();
-    const now = new Date();
-    const issueDate = new Date();
-
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "CowOsInvoice"
-       ("id", "coworkingSlug", "memberId", "invoiceNumber", "issueDate", "dueDate",
-        "status", "subtotal", "taxRate", "taxAmount", "total", "currency", "items",
-        "supplierName", "supplierIco", "supplierDic", "supplierAddress",
-        "recipientName", "recipientIco", "recipientAddress",
-        "bankAccount", "iban", "variableSymbol", "qrPaymentCode", "notes", "createdAt")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
-      id,
-      auth.coworkingSlug,
-      memberId,
-      invoiceNumber,
-      issueDate,
-      dueDate,
-      'draft',
-      subtotal,
-      taxRate,
-      taxAmount,
-      total,
-      'CZK',
-      JSON.stringify(invoiceItems),
-      billing.companyName,
-      billing.ico,
-      billing.dic,
-      billing.address,
-      member.name,
-      member.ico || null,
-      member.company || null,
-      billing.bankAccount || null,
-      iban || null,
-      variableSymbol,
-      spaydString || null,
-      notes,
-      now
-    );
 
     // Fetch and return the created invoice
     const result = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
@@ -339,10 +358,11 @@ export async function PUT(req: NextRequest) {
     const currentStatus = invoice.status as string;
 
     // Validate status transitions
+    // Do 'overdue' překlápí faktury cron prolongace, ručně musí jít stav nastavit taky
     const validTransitions: { [key: string]: string[] } = {
       draft: ['issued'],
-      issued: ['paid', 'cancelled'],
-      overdue: ['paid'],
+      issued: ['paid', 'cancelled', 'overdue'],
+      overdue: ['paid', 'cancelled'],
     };
 
     if (!validTransitions[currentStatus]?.includes(status)) {
@@ -354,7 +374,7 @@ export async function PUT(req: NextRequest) {
 
     const now = new Date();
 
-    // CowOsInvoice has no updatedAt — just update status and optionally paidDate
+    // CowOsInvoice has no updatedAt - just update status and optionally paidDate
     if (status === 'paid') {
       const pd = paidDate ? new Date(paidDate) : now;
       await prisma.$executeRawUnsafe(

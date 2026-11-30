@@ -1,6 +1,6 @@
 // POST /api/auth/forgot-password
-// Veřejný endpoint — přijme email, vytvoří reset token a pošle mail.
-// Vždy vrací 200 OK (neprozrazuje, jestli email v DB existuje) — anti enumeration.
+// Veřejný endpoint - přijme email, vytvoří reset token a pošle mail.
+// Vždy vrací 200 OK (neprozrazuje, jestli email v DB existuje) - anti enumeration.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';

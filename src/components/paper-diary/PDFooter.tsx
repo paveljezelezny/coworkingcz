@@ -4,15 +4,30 @@ import React from 'react';
 import Link from 'next/link';
 import { PD, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
 import { PDLogo } from './PDLogo';
+import { OPERATOR_SHORT } from '@/lib/operator';
 
 const COLS = [
   {
     title: 'Coworkings.cz',
     links: [
       { href: '/coworkingy',  label: 'Coworkingy' },
+      { href: '/mapa',        label: 'Mapa' },
       { href: '/udalosti',    label: 'Události' },
       { href: '/marketplace', label: 'Marketplace' },
       { href: '/coworkeri',   label: 'Coworkeři' },
+    ],
+  },
+  {
+    // Města s vlastní stránkou. Kdyby některé kleslo pod tři prostory, jeho
+    // adresa sama přesměruje na katalog s filtrem, odkaz se nerozbije.
+    title: 'Města',
+    links: [
+      { href: '/coworkingy/praha',   label: 'Coworking Praha' },
+      { href: '/coworkingy/brno',    label: 'Coworking Brno' },
+      { href: '/coworkingy/ostrava', label: 'Coworking Ostrava' },
+      { href: '/coworkingy/olomouc', label: 'Coworking Olomouc' },
+      { href: '/coworkingy/plzen',   label: 'Coworking Plzeň' },
+      { href: '/coworkingy/ceny',    label: 'Ceny coworkingů' },
     ],
   },
   {
@@ -38,6 +53,7 @@ const COLS = [
       { href: '/podminky', label: 'Podmínky' },
       { href: '/soukromi', label: 'Soukromí' },
       { href: '/cookies',  label: 'Cookies' },
+      { href: '/cookies',  label: 'Nastavení cookies', consent: true },
     ],
   },
 ];
@@ -81,10 +97,20 @@ export function PDFooter() {
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {col.links.map(l => (
-                  <li key={l.href}>
-                    <Link href={l.href} style={{ color: PD.paperWhite, opacity: 0.85, textDecoration: 'none', fontSize: 14 }}>
-                      {l.label}
-                    </Link>
+                  <li key={l.label}>
+                    {'consent' in l && (l as { consent?: boolean }).consent ? (
+                      <a
+                        href={l.href}
+                        data-cc-open
+                        style={{ color: PD.paperWhite, opacity: 0.85, textDecoration: 'none', fontSize: 14 }}
+                      >
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link href={l.href} style={{ color: PD.paperWhite, opacity: 0.85, textDecoration: 'none', fontSize: 14 }}>
+                        {l.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -99,7 +125,9 @@ export function PDFooter() {
             fontSize: 12, opacity: 0.6,
           }}
         >
-          <span>© {new Date().getFullYear()} Coworkings.cz · Made with ☕ in Prague</span>
+          <span>
+            © {new Date().getFullYear()} Coworkings.cz · provozuje {OPERATOR_SHORT} · Made with ☕ in Prague
+          </span>
           <span style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin, opacity: 0.9 }}>
             psáno rukou, kódováno strojem
           </span>

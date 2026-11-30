@@ -1,36 +1,47 @@
 /**
  * Auto-migration: ensures all COW.OS tables exist.
- * Lightweight check first — only runs DDL if tables are actually missing.
+ * Lightweight check first - only runs DDL if tables are actually missing.
+ * Opravná cesta bez té zkratky je ensureCowOsSchema().
  * IMPORTANT: Prisma $executeRawUnsafe supports only ONE statement per call.
  */
 import { prisma } from '@/lib/prisma';
 
 let tablesEnsured = false;
 
-export async function ensureCowOsTables(): Promise<void> {
-  if (tablesEnsured) return;
+/** Výsledek jednoho DDL statementu - kvůli reportu v opravných endpointech. */
+export type CowOsDdlResult = { sql: string; ok: boolean; error?: string };
 
-  // Quick check: does CowOsSubscription table exist?
-  // ⚠️ POZOR: existence JEDNÉ tabulky je proxy za "celé schéma existuje" — pokud sem
-  // někdy přidáš novou tabulku/ALTER, na existující DB se NIKDY nespustí (early return níž).
-  // Nové DDL pak musí i do ruční migrace (Supabase MCP / migrate.mjs). Viz docs/replan/lessons.md.
-  try {
-    const result = await prisma.$queryRawUnsafe<{ exists: boolean }[]>(
-      `SELECT EXISTS (
-        SELECT 1 FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = 'CowOsSubscription'
-      ) as exists`
-    );
-    if (result[0]?.exists) {
-      tablesEnsured = true;
-      return;
-    }
-  } catch {
-    // If even this check fails, continue to create tables
-  }
+/** Všechny COW.OS tabulky - jediný seznam pro DDL i pro RLS. */
+export const COW_OS_TABLES = [
+  'CowOsSubscription',
+  'CowOsBillingProfile',
+  'CowOsMembershipPlan',
+  'CowOsMember',
+  'CowOsInvoice',
+  'CowOsResource',
+  'CowOsResourceBooking',
+] as const;
 
-  // Tables don't exist — create them one by one (Prisma requires single statements)
-  const statements = [
+/**
+ * RLS + REVOKE pro COW.OS tabulky.
+ * Kritické pravidlo projektu: tabulka nesmí vzniknout exponovaná přes PostgREST
+ * (viz docs/replan/lessons.md). Statementy jsou idempotentní, jdou pouštět opakovaně,
+ * takže se dají použít i jako oprava schématu, které vzniklo starší cestou bez RLS.
+ */
+export function cowOsRlsStatements(): string[] {
+  return COW_OS_TABLES.flatMap((table) => [
+    `ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`,
+    `REVOKE ALL ON "${table}" FROM anon, authenticated`,
+  ]);
+}
+
+/**
+ * Celé DDL COW.OS schématu - tabulky, RLS i indexy, jedna definice pro všechny cesty.
+ * Statementy jsou idempotentní (IF NOT EXISTS, opakovatelný ALTER/REVOKE), takže
+ * se dají pustit i na částečně založeném schématu.
+ */
+function cowOsSchemaStatements(): string[] {
+  return [
     `CREATE TABLE IF NOT EXISTS "CowOsSubscription" (
       "id" TEXT NOT NULL PRIMARY KEY,
       "coworkingSlug" TEXT NOT NULL UNIQUE,
@@ -165,13 +176,7 @@ export async function ensureCowOsTables(): Promise<void> {
     )`,
 
     // RLS: nové tabulky nesmí vzniknout exponované přes PostgREST (viz docs/replan/lessons.md)
-    `ALTER TABLE "CowOsSubscription" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsBillingProfile" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsMembershipPlan" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsMember" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsInvoice" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsResource" ENABLE ROW LEVEL SECURITY`,
-    `ALTER TABLE "CowOsResourceBooking" ENABLE ROW LEVEL SECURITY`,
+    ...cowOsRlsStatements(),
 
     // Indexes
     `CREATE INDEX IF NOT EXISTS "CowOsSubscription_userId_idx" ON "CowOsSubscription"("userId")`,
@@ -182,15 +187,56 @@ export async function ensureCowOsTables(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS "CowOsMembershipPlan_coworkingSlug_idx" ON "CowOsMembershipPlan"("coworkingSlug")`,
     `CREATE INDEX IF NOT EXISTS "CowOsResource_coworkingSlug_idx" ON "CowOsResource"("coworkingSlug")`,
   ];
+}
 
-  for (const sql of statements) {
+/**
+ * Pustí celé DDL bez jakéhokoli early returnu a vrátí výsledek každého statementu.
+ * Tohle je opravná cesta (migrate-indexes): ensureCowOsTables končí hned, jak najde
+ * CowOsSubscription, takže na částečně založeném schématu chybějící tabulky nedoplní.
+ * Viz lekce "Existence-check jedné tabulky jako proxy schématu" v docs/replan/lessons.md.
+ */
+export async function ensureCowOsSchema(): Promise<CowOsDdlResult[]> {
+  const results: CowOsDdlResult[] = [];
+
+  for (const sql of cowOsSchemaStatements()) {
     try {
       await prisma.$executeRawUnsafe(sql);
+      results.push({ sql, ok: true });
     } catch (err) {
-      console.error('ensureCowOsTables statement failed:', sql.substring(0, 60), err);
-      // Continue — other tables might succeed, and IF NOT EXISTS means re-runs are safe
+      console.error('COW.OS DDL statement failed:', sql.substring(0, 60), err);
+      results.push({ sql, ok: false, error: String(err) });
+      // Continue - other tables might succeed, and IF NOT EXISTS means re-runs are safe
     }
   }
+
+  return results;
+}
+
+export async function ensureCowOsTables(): Promise<void> {
+  if (tablesEnsured) return;
+
+  // Quick check: does CowOsSubscription table exist?
+  // ⚠️ POZOR: existence JEDNÉ tabulky je proxy za "celé schéma existuje" - pokud sem
+  // někdy přidáš novou tabulku/ALTER, na existující DB se NIKDY nespustí (early return níž).
+  // Nové DDL pak musí i do ruční migrace (Supabase MCP / migrate.mjs) nebo přes
+  // ensureCowOsSchema(). Viz docs/replan/lessons.md.
+  try {
+    const result = await prisma.$queryRawUnsafe<{ exists: boolean }[]>(
+      `SELECT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'CowOsSubscription'
+      ) as exists`
+    );
+    if (result[0]?.exists) {
+      tablesEnsured = true;
+      return;
+    }
+  } catch {
+    // If even this check fails, continue to create tables
+  }
+
+  // Tables don't exist - create them one by one (Prisma requires single statements)
+  await ensureCowOsSchema();
 
   tablesEnsured = true;
 }

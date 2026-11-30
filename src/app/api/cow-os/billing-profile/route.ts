@@ -56,7 +56,7 @@ export async function PUT(req: NextRequest) {
       courtRegistration = '',
     } = body;
 
-    // IBAN se odvozuje serverově z bankovního účtu — klientská hodnota se ignoruje.
+    // IBAN se odvozuje serverově z bankovního účtu - klientská hodnota se ignoruje.
     // nextInvoiceNumber klient nesmí měnit: na create platí DB default, na update se nechává beze změny.
     const derivedIban = czechAccountToIban(String(bankAccount).trim());
 

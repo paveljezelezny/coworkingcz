@@ -48,6 +48,17 @@ function pluralEvents(n: number): string {
   return 'událostí';
 }
 
+// Kolik akcí si bereme na jedno kolo. Dál se dočítá tlačítkem, API stránkuje
+// a v odpovědi posílá total i pages.
+const PAGE_SIZE = 50;
+
+// Klientský filtr je jen pojistka (cachovaná odpověď po přelomu dne).
+function onlyUpcoming(list: DbEvent[]): DbEvent[] {
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  return list.filter((e) => new Date(e.startDate) >= dayStart);
+}
+
 export default function UdalostiPage() {
   const [events, setEvents] = useState<DbEvent[]>([]);
   const [coworkings, setCoworkings] = useState<CoworkingItem[]>([]);
@@ -55,21 +66,54 @@ export default function UdalostiPage() {
   const [monthFilter, setMonthFilter] = useState<string>('Vše');
   const [cityFilter, setCityFilter] = useState<string>('Vše');
   const [kindFilter, setKindFilter] = useState<string>('Vše');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      fetch('/api/events').then((r) => r.json()).catch(() => ({ events: [] })),
+      // Filtruje a řadí server: jen nadcházející akce od nejbližší.
+      fetch(`/api/events?upcoming=true&limit=${PAGE_SIZE}`).then((r) => r.json()).catch(() => ({ events: [] })),
       fetch('/api/coworkings').then((r) => r.json()).catch(() => []),
     ]).then(([evRes, cwRes]) => {
       if (!mounted) return;
       const list = Array.isArray(cwRes) ? cwRes : (cwRes?.coworkings || []);
-      setEvents((evRes?.events || []).filter((e: DbEvent) => new Date(e.startDate) >= new Date(Date.now() - 86400000)));
+      const loaded = onlyUpcoming(evRes?.events || []);
+      setEvents(loaded);
+      setTotal(typeof evRes?.total === 'number' ? evRes.total : loaded.length);
+      setPages(typeof evRes?.pages === 'number' ? evRes.pages : 1);
       setCoworkings(list);
       setLoading(false);
     });
     return () => { mounted = false; };
   }, []);
+
+  const hasMore = page < pages;
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const next = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/events?upcoming=true&limit=${PAGE_SIZE}&page=${next}`);
+      const data = await res.json();
+      const more = onlyUpcoming(data?.events || []);
+      // Akce mezitím mohla přibýt nebo zmizet, tak hlídáme duplicitní id.
+      setEvents((prev) => {
+        const seen = new Set(prev.map((e) => e.id));
+        return [...prev, ...more.filter((e) => !seen.has(e.id))];
+      });
+      if (typeof data?.total === 'number') setTotal(data.total);
+      if (typeof data?.pages === 'number') setPages(data.pages);
+      setPage(next);
+    } catch {
+      // Tlačítko zůstane, uživatel to může zkusit znovu.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const slugToCoworking = useMemo(() => {
     const m = new Map<string, CoworkingItem>();
@@ -122,7 +166,7 @@ export default function UdalostiPage() {
             Události
           </h1>
           <p style={{ fontSize: 14, color: PD.inkSoft, marginTop: 10, marginBottom: 24, maxWidth: 500 }}>
-            {events.length} nadcházejících akcí. Workshopy, meetupy, networking, komunitní akce.
+            {total || events.length} nadcházejících akcí. Workshopy, meetupy, networking, komunitní akce.
           </p>
 
           {/* Add event CTA */}
@@ -245,6 +289,27 @@ export default function UdalostiPage() {
                   </a>
                 );
               })}
+            </div>
+          )}
+
+          {/* Stránkování: server posílá jen PAGE_SIZE akcí na jedno kolo. */}
+          {!loading && hasMore && (
+            <div style={{ marginTop: 28, textAlign: 'center' }}>
+              <button
+                onClick={loadMore}
+                disabled={loadingMore}
+                style={{
+                  padding: '10px 18px', background: PD.paperWhite, color: PD.ink,
+                  border: `1.5px solid ${PD.ink}`, boxShadow: `2px 2px 0 ${PD.ink}`,
+                  fontFamily: 'inherit', fontSize: 13, fontWeight: 600,
+                  cursor: loadingMore ? 'default' : 'pointer', opacity: loadingMore ? 0.6 : 1,
+                }}
+              >
+                {loadingMore ? '↻ načítám…' : 'Načíst další akce'}
+              </button>
+              <div style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.inkSoft, marginTop: 8 }}>
+                zobrazeno {events.length} z {total} {pluralEvents(total)}
+              </div>
             </div>
           )}
         </div>

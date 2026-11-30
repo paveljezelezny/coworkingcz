@@ -1,5 +1,5 @@
 /**
- * Stripe Setup Script — spusť jednou lokálně
+ * Stripe Setup Script - spusť jednou lokálně
  * Vytvoří všechny produkty a ceny v Stripe Test modu
  *
  * Spuštění:
@@ -22,9 +22,9 @@ const stripe = new Stripe(SK, { apiVersion: '2024-06-20' });
 async function main() {
   console.log('🚀 Vytvářím Stripe produkty a ceny...\n');
 
-  // ── Coworker — Měsíční (99 Kč/měs) ─────────────────────────────────────
+  // ── Coworker - Měsíční (99 Kč/měs) ─────────────────────────────────────
   const monthlyProduct = await stripe.products.create({
-    name: 'Členství coworkera — Měsíční',
+    name: 'Členství coworkera - Měsíční',
     description: 'Flexibilní členství bez závazků. 1 bezplatná návštěva měsíčně v libovolném coworku.',
     metadata: { plan: 'coworker_monthly' },
   });
@@ -38,9 +38,9 @@ async function main() {
   });
   console.log(`✅ Měsíční plán:     ${monthlyPrice.id}`);
 
-  // ── Coworker — Roční (590 Kč/rok) ───────────────────────────────────────
+  // ── Coworker - Roční (590 Kč/rok) ───────────────────────────────────────
   const yearlyProduct = await stripe.products.create({
-    name: 'Členství coworkera — Roční',
+    name: 'Členství coworkera - Roční',
     description: 'Roční členství za nejlepší cenu. Ušetříš 598 Kč oproti měsíčnímu plánu.',
     metadata: { plan: 'coworker_yearly' },
   });
@@ -54,9 +54,9 @@ async function main() {
   });
   console.log(`✅ Roční plán:       ${yearlyPrice.id}`);
 
-  // ── Coworking — Malý (490 Kč/měs) ───────────────────────────────────────
+  // ── Coworking - Malý (490 Kč/měs) ───────────────────────────────────────
   const smallProduct = await stripe.products.create({
-    name: 'Coworking listing — Malý',
+    name: 'Coworking listing - Malý',
     description: 'Profil coworkingu do 20 míst.',
     metadata: { plan: 'coworking_small' },
   });
@@ -70,9 +70,9 @@ async function main() {
   });
   console.log(`✅ Coworking malý:   ${smallPrice.id}`);
 
-  // ── Coworking — Střední (990 Kč/měs) ────────────────────────────────────
+  // ── Coworking - Střední (990 Kč/měs) ────────────────────────────────────
   const mediumProduct = await stripe.products.create({
-    name: 'Coworking listing — Střední',
+    name: 'Coworking listing - Střední',
     description: 'Profil coworkingu do 100 míst. Rezervační systém, Event management.',
     metadata: { plan: 'coworking_medium' },
   });
@@ -86,9 +86,9 @@ async function main() {
   });
   console.log(`✅ Coworking střední: ${mediumPrice.id}`);
 
-  // ── Coworking — Velký (1900 Kč/měs) ─────────────────────────────────────
+  // ── Coworking - Velký (1900 Kč/měs) ─────────────────────────────────────
   const largeProduct = await stripe.products.create({
-    name: 'Coworking listing — Velký',
+    name: 'Coworking listing - Velký',
     description: 'Profil coworkingu bez limitu. Analytics, dedikovaný account manager.',
     metadata: { plan: 'coworking_large' },
   });

@@ -12,7 +12,7 @@ async function requireSuperAdmin() {
   return true;
 }
 
-// PATCH — toggle active / update listing
+// PATCH - toggle active / update listing
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -36,7 +36,7 @@ export async function PATCH(
   return NextResponse.json({ success: true, listing: updated });
 }
 
-// DELETE — remove listing
+// DELETE - remove listing
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: { id: string } }

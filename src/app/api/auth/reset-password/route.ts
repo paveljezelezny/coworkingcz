@@ -1,5 +1,5 @@
 // POST /api/auth/reset-password
-// Dokončení reset flow — přijme { token, password }, validate, update bcrypt hash.
+// Dokončení reset flow - přijme { token, password }, validate, update bcrypt hash.
 
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Nepodařilo se uložit nové heslo.' }, { status: 500 });
   }
 
-  // Confirmation mail — selhání nesmí shodit response
+  // Confirmation mail - selhání nesmí shodit response
   try {
     await sendPasswordChangedEmail({
       to: user.email ?? email,

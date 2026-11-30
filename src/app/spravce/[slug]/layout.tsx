@@ -1,6 +1,6 @@
 // Per-coworking layout uvnitř Spravce. Nahrazuje root /spravce sidebar
 // kontextovými položkami (Detail, COW.OS, Členové, Fakturace, Tarify, Nastavení).
-// Next.js kombinuje layouts hierarchicky — root spravce/layout.tsx obalí tohle.
+// Next.js kombinuje layouts hierarchicky - root spravce/layout.tsx obalí tohle.
 //
 // Aby se nezdvojil PDAdminLayout (vrchní + zde), použiju zde jen vlastní
 // horizontální sub-tabs uvnitř hlavního obsahu a nahradím nav PDSubTabs.

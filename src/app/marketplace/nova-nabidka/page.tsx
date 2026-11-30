@@ -77,8 +77,8 @@ const WORK_TYPES: { id: WorkType; label: string }[] = [
 
 const EXPERIENCE_LEVELS: { id: ExperienceLevel; label: string }[] = [
   { id: 'any',    label: 'Jakákoliv úroveň' },
-  { id: 'junior', label: 'Junior (0–2 roky)' },
-  { id: 'mid',    label: 'Mid (2–5 let)' },
+  { id: 'junior', label: 'Junior (0-2 roky)' },
+  { id: 'mid',    label: 'Mid (2-5 let)' },
   { id: 'senior', label: 'Senior (5+ let)' },
 ];
 
@@ -282,7 +282,7 @@ export default function NovaInzeratPage() {
                 </>
               ) : (
                 <>
-                  <p className="font-semibold text-amber-800 mb-1">Bezplatný účet — {quota.count}/{quota.limit} inzerátů</p>
+                  <p className="font-semibold text-amber-800 mb-1">Bezplatný účet - {quota.count}/{quota.limit} inzerátů</p>
                   <p className="text-amber-700">
                     Máte 1 inzerát zdarma.{' '}
                     <Link href="/ceniky" className="underline font-medium">Členství</Link>{' '}
@@ -297,7 +297,7 @@ export default function NovaInzeratPage() {
         {quota?.paid && (
           <div className="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 flex items-center gap-3">
             <Zap className="w-5 h-5 text-green-600 flex-shrink-0" />
-            <p className="text-sm text-green-800 font-medium">Aktivní členství — neomezené inzeráty</p>
+            <p className="text-sm text-green-800 font-medium">Aktivní členství - neomezené inzeráty</p>
           </div>
         )}
 
@@ -371,7 +371,7 @@ export default function NovaInzeratPage() {
                         rows={5}
                         value={form.description}
                         onChange={(e) => set('description', e.target.value)}
-                        placeholder="Popište co nejpodrobněji — co nabízíte nebo hledáte, podmínky spolupráce, očekávání…"
+                        placeholder="Popište co nejpodrobněji - co nabízíte nebo hledáte, podmínky spolupráce, očekávání…"
                         className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
                       />
                     </div>
@@ -421,7 +421,7 @@ export default function NovaInzeratPage() {
                           onChange={(e) => set('workType', e.target.value)}
                           className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
                         >
-                          <option value="">— vyberte —</option>
+                          <option value="">- vyberte -</option>
                           {WORK_TYPES.map((wt) => (
                             <option key={wt.id} value={wt.id}>{wt.label}</option>
                           ))}
@@ -435,7 +435,7 @@ export default function NovaInzeratPage() {
                             onChange={(e) => set('experienceLevel', e.target.value)}
                             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
                           >
-                            <option value="">— vyberte —</option>
+                            <option value="">- vyberte -</option>
                             {EXPERIENCE_LEVELS.map((el) => (
                               <option key={el.id} value={el.id}>{el.label}</option>
                             ))}

@@ -14,7 +14,7 @@ async function requireSuperAdmin(req: NextRequest) {
   return null;
 }
 
-// GET — all listings (admin)
+// GET - all listings (admin)
 export async function GET(req: NextRequest) {
   const denied = await requireSuperAdmin(req);
   if (denied) return denied;

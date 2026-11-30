@@ -3,10 +3,149 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
+import { createHash } from 'crypto';
 import { prisma } from './prisma';
 
 // E-maily, které dostanou roli super_admin automaticky při přihlášení
 const SUPER_ADMIN_EMAILS = ['pavel@pracovna.cz'];
+
+// Od tohoto data je ověření e-mailu povinné. Starší (legacy) účty vznikly v době,
+// kdy se e-mail neověřoval - ty pustíme dál, pokud po nich nezůstal žádný
+// verification token. Až se u nich emailVerified doplní ručně, výjimka může pryč.
+const VERIFICATION_ENFORCED_SINCE = new Date('2026-11-03T00:00:00.000Z');
+
+// ── Brute-force ochrana přihlášení heslem ───────────────────────────────────
+// Počítadlo neúspěšných pokusů žije jen v paměti jedné instance. Na Vercelu běží
+// instancí víc a po uspání se paměť vyprázdní, takže to NENÍ spolehlivý zámek -
+// je to první bariéra, stejně jako 250ms zdržení v /api/invitations/unlock.
+// Tvrdý limit patří na Vercel Firewall nad /api/auth/callback/credentials.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000; // okno 15 minut
+const LOGIN_MAX_PER_IP = 10;            // max. neúspěchů na dvojici e-mail+IP
+const LOGIN_MAX_PER_EMAIL = 50;         // max. neúspěchů na účet ze všech IP dohromady
+const LOGIN_TRACKER_MAX = 5000;         // strop proti růstu paměti, na každé počítadlo
+
+type FailEntry = { count: number; firstAt: number };
+
+/**
+ * Dvě počítadla, protože jedno vždycky někde teče:
+ *
+ *  - byPair (e-mail + IP, strop 10) je úzké. Kdyby stálo samo, zamkne útočník
+ *    cizí účet na 15 minut a podle odlišné odpovědi zjistí, že účet existuje.
+ *  - byEmail (jen e-mail, strop 50) je široké. Kdyby stálo samo, útočník s
+ *    poolem adres nebo IPv6 prefixem dostane 10 pokusů na každou adresu, tedy
+ *    prakticky neomezeně na jeden konkrétní účet, super_admina nevyjímaje.
+ *
+ * Teprve spolu dávají smysl: běžný uživatel na jedné lince narazí na desítku,
+ * distribuovaný útok na jeden účet narazí na padesátku.
+ *
+ * Pořád je to jen zpomalovač, ne zámek: mapa žije v paměti jedné instance a na
+ * Vercelu jich běží víc, takže skutečný strop patří na Vercel Firewall nad
+ * /api/auth/callback/credentials. Je to bod v LAUNCH_TODO.md.
+ */
+const failedByPair = new Map<string, FailEntry>();
+const failedByEmail = new Map<string, FailEntry>();
+
+/** První hodnota hlavičky; next-auth je do authorize dává jako prostý objekt. */
+function headerValue(headers: Record<string, any> | undefined, name: string): string {
+  const raw = headers?.[name];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * IP volajícího. x-real-ip nastavuje Vercel sám, kdežto do x-forwarded-for umí
+ * klient svoji hodnotu předsadit, takže se na něj spoléháme až jako na druhý
+ * zdroj. I tak platí, že IP se dá měnit, proto druhé počítadlo na e-mail.
+ */
+function loginIp(headers: Record<string, any> | undefined): string | null {
+  const real = headerValue(headers, 'x-real-ip').trim();
+  if (real) return real;
+  const forwarded = headerValue(headers, 'x-forwarded-for').split(',')[0].trim();
+  return forwarded || null;
+}
+
+function loginKey(email: string, ip: string | null): string {
+  return `${email}|${ip ?? 'unknown'}`;
+}
+
+/**
+ * Zahodí záznamy mimo okno a při přetečení stropu uvolní místo.
+ * Celou mapu mazat nesmíme: pár tisíc pokusů na neexistující e-maily (u nich
+ * se bcrypt vůbec nespouští, jsou skoro zadarmo) by smazalo i právě běžící
+ * zámky. Proto se obětují nejdřív záznamy, které žádný zámek nedrží, a teprve
+ * když ani to nestačí, padají zamčené od nejstaršího.
+ */
+function prune(map: Map<string, FailEntry>, limit: number, now: number): void {
+  map.forEach((entry, key) => {
+    if (now - entry.firstAt > LOGIN_WINDOW_MS) map.delete(key);
+  });
+  if (map.size <= LOGIN_TRACKER_MAX) return;
+
+  const keys = Array.from(map.keys());
+  let over = map.size - LOGIN_TRACKER_MAX;
+
+  for (let i = 0; i < keys.length && over > 0; i++) {
+    const entry = map.get(keys[i]);
+    if (entry && entry.count < limit) {
+      map.delete(keys[i]);
+      over -= 1;
+    }
+  }
+  for (let i = 0; i < keys.length && over > 0; i++) {
+    if (map.delete(keys[i])) over -= 1;
+  }
+}
+
+function isLocked(map: Map<string, FailEntry>, key: string, limit: number, now: number): boolean {
+  prune(map, limit, now);
+  const entry = map.get(key);
+  return !!entry && entry.count >= limit;
+}
+
+function note(map: Map<string, FailEntry>, key: string, now: number): void {
+  const entry = map.get(key);
+  if (!entry || now - entry.firstAt > LOGIN_WINDOW_MS) {
+    map.set(key, { count: 1, firstAt: now });
+    return;
+  }
+  entry.count += 1;
+}
+
+/** Zamčený je ten, kdo narazil aspoň na jedno z obou počítadel. */
+function isLoginLocked(email: string, key: string): boolean {
+  const now = Date.now();
+  const pair = isLocked(failedByPair, key, LOGIN_MAX_PER_IP, now);
+  const mail = isLocked(failedByEmail, email, LOGIN_MAX_PER_EMAIL, now);
+  return pair || mail;
+}
+
+/** Neúspěšný pokus se počítá do obou. */
+function noteFailedLogin(email: string, key: string): void {
+  const now = Date.now();
+  note(failedByPair, key, now);
+  note(failedByEmail, email, now);
+}
+
+/** Úspěšné přihlášení nuluje obě počítadla. */
+function clearFailedLogins(email: string, key: string): void {
+  failedByPair.delete(key);
+  failedByEmail.delete(email);
+}
+
+
+
+/**
+ * Otisk hesla ukládaný do JWT. Po resetu nebo změně hesla se hash v DB změní,
+ * otisk ve starém tokenu přestane sedět a token padá - reset hesla tím odhlásí
+ * i ostatní zařízení. Účty bez hesla (jen Google) mají 'none'.
+ * Pozn.: odhlásí to i zařízení, na kterém se heslo zrovna měnilo, proto
+ * ChangePasswordCard po úspěšné změně odhlásí uživatele sám a na /prihlaseni
+ * mu to vysvětlí - jinak by ho to vyhodilo bez jediné hlášky.
+ */
+function passwordFingerprint(passwordHash: string | null): string {
+  if (!passwordHash) return 'none';
+  return createHash('sha256').update(passwordHash).digest('hex').slice(0, 16);
+}
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as any,
@@ -21,26 +160,49 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Heslo', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.trim().toLowerCase() },
-        });
+        const email = credentials.email.trim().toLowerCase();
+        const key = loginKey(email, loginIp(req?.headers));
 
-        if (!user || !user.password) return null;
+        // Po LOGIN_MAX_FAILS neúspěších v okně už heslo ani nezkoušíme.
+        // Vracíme null, tedy navenek úplně stejnou odpověď jako při špatném
+        // hesle - vlastní chybový kód by prozradil, že účet existuje.
+        if (isLoginLocked(email, key)) {
+          return null;
+        }
+
+        const user = await prisma.user.findUnique({ where: { email } });
+
+        if (!user || !user.password) {
+          noteFailedLogin(email, key);
+          return null;
+        }
 
         const isValid = await bcrypt.compare(credentials.password, user.password);
-        if (!isValid) return null;
+        if (!isValid) {
+          noteFailedLogin(email, key);
+          return null;
+        }
 
-        // Block unverified users — but only if a pending verification token exists.
-        // Legacy accounts (registered before email verification was introduced) have
-        // no VerificationToken and pass through automatically.
+        clearFailedLogins(email, key);
+
+        // Neověřený e-mail = žádné přihlášení. Dřív se blokovalo jen po dobu
+        // platnosti tokenu (24 h), takže stačilo den počkat a ověření se obešlo.
+        // Výjimku mají jen legacy účty: vznikly před VERIFICATION_ENFORCED_SINCE
+        // a nikdy po nich nezůstal verification token.
+        // Cesta zpátky pro neověřené: "Zapomenuté heslo" - reset přes mailbox
+        // nastaví emailVerified (viz /api/auth/reset-password).
         if (!user.emailVerified) {
-          const pendingToken = await prisma.verificationToken.findFirst({
-            where: { identifier: user.email ?? '', expires: { gt: new Date() } },
+          if (user.createdAt >= VERIFICATION_ENFORCED_SINCE) {
+            throw new Error('EMAIL_NOT_VERIFIED');
+          }
+          const everHadToken = await prisma.verificationToken.findFirst({
+            where: { identifier: user.email ?? '' },
+            select: { token: true },
           });
-          if (pendingToken) {
+          if (everHadToken) {
             throw new Error('EMAIL_NOT_VERIFIED');
           }
         }
@@ -104,6 +266,9 @@ export const authOptions: NextAuthOptions = {
                 membershipTier: 'yearly',
                 membershipStart: now,
                 membershipEnd: end,
+                // Profil zakládáme my, ne uživatel - do veřejného katalogu
+                // coworkerů ho nedáváme bez jeho vědomí (opt-in v /profil).
+                isPublic: false,
               },
               update: {
                 membershipTier: 'yearly',
@@ -128,9 +293,27 @@ export const authOptions: NextAuthOptions = {
       if (token.id) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { role: true },
+          select: { role: true, password: true },
         });
-        if (dbUser) token.role = dbUser.role;
+
+        // Výjimka z tohoto callbacku = NextAuth zahodí session cookie
+        // (core/routes/session.js: JWT_SESSION_ERROR → sessionStore.clean()),
+        // takže je to náš způsob, jak uživatele odhlásit.
+        if (!dbUser) {
+          throw new Error('USER_GONE');
+        }
+        token.role = dbUser.role;
+
+        // Session je čistě JWT, bez serverového záznamu. Otisk hesla je jediná
+        // vazba na DB, kterou jde zneplatnit - po resetu i změně hesla sedět
+        // přestane a všechny starší tokeny padnou.
+        const fingerprint = passwordFingerprint(dbUser.password);
+        if (token.pwfp === undefined) {
+          // Token vydaný před zavedením otisku - jen doplníme, nikoho nevyhazujeme
+          token.pwfp = fingerprint;
+        } else if (token.pwfp !== fingerprint) {
+          throw new Error('PASSWORD_CHANGED');
+        }
       }
       return token;
     },

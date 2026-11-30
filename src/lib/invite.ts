@@ -1,7 +1,10 @@
 // Pre-launch invite gate helpers
-// — sdílí konstanty mezi middleware, API routes a klientskou pre-landing stránkou.
+// - sdílí konstanty mezi middleware, API routes a klientskou pre-landing stránkou.
+//
+// POZOR: tento soubor importuje middleware, který běží v Edge Runtime, takže tu
+// nesmí být nic z Node (crypto, fs, ...). Hashování IP proto žije v
+// src/lib/invite-server.ts, které se importuje jen z Node routes.
 
-import { createHash } from 'crypto';
 import type { NextRequest } from 'next/server';
 
 /** Cookie name, kterou middleware kontroluje pro průchod gate. */
@@ -25,6 +28,13 @@ const ALWAYS_OPEN_PREFIXES = [
   '/registrace',     // sign-up
   '/_next',          // Next.js interní
   '/static',         // statika
+  // Právní stránky musí být venku z brány. Lišta na pre-landingu odkazuje na
+  // /cookies a bez tohohle ten odkaz vede zpátky na pre-landing, takže člověk
+  // udělí souhlas, aniž si může přečíst k čemu. Informační povinnost podle
+  // čl. 13 GDPR navíc nejde schovat za přístupový kód. Žádná data nevydávají.
+  '/podminky',
+  '/soukromi',
+  '/cookies',
 ];
 
 const ALWAYS_OPEN_FILES = new Set([
@@ -32,6 +42,9 @@ const ALWAYS_OPEN_FILES = new Set([
   '/robots.txt',
   '/sitemap.xml',
   '/manifest.json',
+  // Náhled pro sdílení. Bez výjimky by odkaz na pre-landing nebo právní
+  // stránku poslaný do chatu zůstal bez obrázku (brána by ho přesměrovala).
+  '/opengraph-image',
 ]);
 
 export function isAlwaysOpen(pathname: string): boolean {
@@ -41,11 +54,6 @@ export function isAlwaysOpen(pathname: string): boolean {
   return ALWAYS_OPEN_PREFIXES.some(p => pathname === p || pathname.startsWith(p + '/'));
 }
 
-/** Hash IP přes SHA-256 — ukládáme do DB místo plain IP (GDPR-friendly). */
-export function hashIp(ip: string | null | undefined): string | null {
-  if (!ip) return null;
-  return createHash('sha256').update(ip).digest('hex').slice(0, 32);
-}
 
 /** Vytáhne (best-effort) IP z requestu pro audit/rate-limit. */
 export function getRequestIp(req: NextRequest | Request): string | null {
@@ -76,7 +84,7 @@ export function isGateEnabled(): boolean {
   return process.env.DISABLE_INVITE_GATE !== 'true';
 }
 
-/** Jednoduchá email validace — nechceme tu plnou RFC, stačí "vypadá rozumně". */
+/** Jednoduchá email validace - nechceme tu plnou RFC, stačí "vypadá rozumně". */
 export function isValidEmail(email: string): boolean {
   if (!email) return false;
   if (email.length > 254) return false;

@@ -8,14 +8,14 @@ import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@
 import { NotebookPaper, Washi, Stamp } from '@/components/paper-diary/primitives';
 
 // České hlášky pro ?error= kódy (NextAuth + vlastní flows: verify-email, transfer).
-// Pozn.: ?transfer=accepted je úspěšný stav, ne chyba — sem nepatří.
+// Pozn.: ?transfer=accepted je úspěšný stav, ne chyba - sem nepatří.
 const QUERY_ERROR_MESSAGES: Record<string, string> = {
   'invalid-token': 'Neplatný ověřovací odkaz. Zkus se zaregistrovat znovu.',
   'server-error': 'Neplatný ověřovací odkaz. Zkus se zaregistrovat znovu.',
   'missing-token': 'V odkazu chybí ověřovací token. Použij celý odkaz z e-mailu.',
-  OAuthAccountNotLinked: 'Účet s tímto e-mailem existuje s heslem — přihlas se e-mailem a heslem.',
+  OAuthAccountNotLinked: 'Účet s tímto e-mailem existuje s heslem - přihlas se e-mailem a heslem.',
   AccessDenied: 'Nemáš oprávnění pro tuto sekci.',
-  'transfer-expired': 'Odkaz na převod vypršel — požádej o nový.',
+  'transfer-expired': 'Odkaz na převod vypršel - požádej o nový.',
   'transfer-cancelled': 'Převod byl zrušen. Pokud to je omyl, požádej o nový.',
   'transfer-wrong-email': 'Převod je určený pro jiný e-mail. Přihlas se účtem, na který převod přišel.',
 };
@@ -30,10 +30,25 @@ function PrihlaseniForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Nabídka poslat ověřovací e-mail znovu: po pokusu o přihlášení neověřeným
+  // účtem a po kliknutí na propadlý odkaz.
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
-  const verified = searchParams.get('verified') === '1';
+  // callbackUrl jde z adresního řádku rovnou do router.push(), takže se musí
+  // omezit na vlastní web. Bez toho stačí poslat oběti odkaz
+  // /prihlaseni?callbackUrl=https://podvod.cz a po přihlášení na skutečném webu
+  // ji to odnese na cizí stránku, která vypadá stejně.
+  // Povolená je jen cesta začínající jedním lomítkem. "//host" i "/\host"
+  // prohlížeč normalizuje na cizí origin, proto padají taky.
+  const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl'));
+  const verifiedParam = searchParams.get('verified');
+  const verified = verifiedParam === '1';
+  // Token z odkazu nebyl v DB: buď už byl použitý, nebo vypršel. Nevíme co,
+  // takže neslibujeme "ověřeno" (viz /api/auth/verify-email).
+  const verifyUnknown = verifiedParam === 'unknown';
   const resetDone = searchParams.get('reset') === '1';
+  const passwordChanged = searchParams.get('password-changed') === '1';
   const verifyError = searchParams.get('error');
   const queryErrorMessage =
     verifyError && verifyError !== 'token-expired'
@@ -52,10 +67,30 @@ function PrihlaseniForm() {
     }
   }, [status, session, router, callbackUrl]);
 
+  const handleResend = async () => {
+    if (!email.trim()) {
+      setError('Vyplň e-mail, na který máme ověřovací odkaz poslat.');
+      return;
+    }
+    setResendState('sending');
+    try {
+      const res = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      setResendState(res.ok ? 'sent' : 'error');
+    } catch {
+      setResendState('error');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setNeedsVerify(false);
+    setResendState('idle');
 
     const result = await signIn('credentials', {
       email,
@@ -68,12 +103,13 @@ function PrihlaseniForm() {
     if (result?.error) {
       if (result.error === 'EMAIL_NOT_VERIFIED') {
         setError('Nejprve ověř svůj email. Zkontroluj doručenou poštu a klikni na ověřovací odkaz.');
+        setNeedsVerify(true);
       } else {
         setError('Nesprávný email nebo heslo.');
       }
     } else {
       // Správce bez konkrétního callbackUrl patří na dashboard, ne na homepage.
-      // Session ze stavu useSession ještě není aktuální — čteme čerstvou.
+      // Session ze stavu useSession ještě není aktuální - čteme čerstvou.
       if (callbackUrl === '/') {
         try {
           const fresh = await getSession();
@@ -132,6 +168,22 @@ function PrihlaseniForm() {
                 </div>
               )}
 
+              {/* Ověřovací odkaz, který už v DB nebyl - neutrální stav */}
+              {verifyUnknown && (
+                <div style={{ marginBottom: 16, padding: '10px 14px', background: '#f6e8c8', border: `1.5px solid ${PD.amber}`, color: '#6a4a10', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                  <span>ℹ</span>
+                  <span>Odkaz už byl použitý nebo vypršel. Zkus se přihlásit.</span>
+                </div>
+              )}
+
+              {/* Změna hesla v profilu - uživatele jsme kvůli ní odhlásili */}
+              {passwordChanged && (
+                <div style={{ marginBottom: 16, padding: '10px 14px', background: '#eaf2e3', border: `1.5px solid ${PD.moss}`, color: '#3e5530', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                  <span>✓</span>
+                  <span>Heslo bylo změněno, proto tě odhlašujeme ze všech zařízení. Přihlas se novým heslem.</span>
+                </div>
+              )}
+
               {/* Password reset done */}
               {resetDone && (
                 <div style={{ marginBottom: 16, padding: '10px 14px', background: '#eaf2e3', border: `1.5px solid ${PD.moss}`, color: '#3e5530', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -144,7 +196,7 @@ function PrihlaseniForm() {
               {verifyError === 'token-expired' && (
                 <div style={{ marginBottom: 16, padding: '10px 14px', background: '#f6e8c8', border: `1.5px solid ${PD.amber}`, color: '#6a4a10', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <span>⚠</span>
-                  <span>Ověřovací odkaz vypršel. Zaregistruj se znovu nebo kontaktuj podporu.</span>
+                  <span>Ověřovací odkaz vypršel. Vyplň níže svůj e-mail a nech si poslat nový.</span>
                 </div>
               )}
               {queryErrorMessage && (
@@ -159,6 +211,27 @@ function PrihlaseniForm() {
                 <div style={{ marginBottom: 16, padding: '10px 14px', background: '#f4d9d2', border: `1.5px solid ${PD.coral}`, color: '#7a2c1d', fontSize: 13, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <span>✕</span>
                   <span>{error}</span>
+                </div>
+              )}
+
+              {/* Nový ověřovací e-mail */}
+              {(needsVerify || verifyError === 'token-expired') && (
+                <div style={{ marginBottom: 16, padding: '10px 14px', background: PD.paperLt, border: `1px dashed ${PD.rule}`, color: PD.inkSoft, fontSize: 13 }}>
+                  {resendState === 'sent' ? (
+                    <span>Pokud u nás na tenhle e-mail čeká neověřený účet, poslali jsme nový odkaz. Platí 24 hodin, mrkni i do spamu.</span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={resendState === 'sending'}
+                        style={{ background: 'none', border: 'none', padding: 0, color: PD.margin, fontWeight: 600, fontFamily: 'inherit', fontSize: 13, cursor: resendState === 'sending' ? 'wait' : 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                      >
+                        {resendState === 'sending' ? 'Posílám…' : 'Poslat ověřovací e-mail znovu'}
+                      </button>
+                      {resendState === 'error' && <span> · Nepovedlo se, zkus to za chvíli.</span>}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -262,6 +335,15 @@ function PrihlaseniForm() {
       </NotebookPaper>
     </div>
   );
+}
+
+
+function safeCallbackUrl(raw: string | null): string {
+  if (!raw) return '/';
+  const value = raw.trim();
+  if (!value.startsWith('/')) return '/';
+  if (value.startsWith('//') || value.startsWith('/\\')) return '/';
+  return value;
 }
 
 export default function PrihlaseniPage() {

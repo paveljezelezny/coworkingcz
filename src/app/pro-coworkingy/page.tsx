@@ -1,20 +1,22 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '@/lib/site';
 import Link from 'next/link';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { NotebookPaper, Washi, Stamp } from '@/components/paper-diary/primitives';
 import { PLATFORM_PRICING } from '@/lib/types';
 
-export const metadata: Metadata = {
-  title: 'Pro coworkingy | COWORKINGS.cz',
-  description: 'Zviditelni svůj coworking, získej rezervace a spravuj členy přes COW.OS.',
-  alternates: { canonical: '/pro-coworkingy' },
-};
+export const metadata: Metadata = pageMeta({
+  title: 'Pro coworkingy: profil v katalogu a správa členů',
+  description:
+    'Provozujete coworking? Převezměte si profil v katalogu COWORKINGS.cz, doplňte ceník, fotky a akce a spravujte členy přes COW.OS.',
+  path: '/pro-coworkingy',
+});
 
 const BENEFITS = [
   { icon: '👀', title: 'Vidí tě 10k+ coworkerů', desc: 'Profil v adresáři + special deal badge na kartě.' },
   { icon: '📅', title: 'Eventy a workshopy', desc: 'Přidávej vlastní akce, dostávej je do kalendáře.' },
   { icon: '🏷️', title: 'Marketplace', desc: 'Inzeruj nabídky práce, zasedaček, sdílených stolů.' },
-  { icon: '🐄', title: 'COW.OS — admin v ceně', desc: 'Správa členů, automatická fakturace, QR platby.' },
+  { icon: '🐄', title: 'COW.OS - admin v ceně', desc: 'Správa členů, automatická fakturace, QR platby.' },
   { icon: '📊', title: 'Přehled plateb', desc: 'Dashboard členů a faktur, stav plateb na jednom místě.' },
   { icon: '⭐', title: 'Email podpora', desc: 'Reagujeme do 24 h. Žádný robot, jen lidi.' },
 ];
@@ -33,7 +35,7 @@ export default function ProCoworkingPage() {
             <span style={{ fontStyle: 'italic', fontWeight: 400, color: PD.accent }}>Postav ho do reflektorů.</span>
           </h1>
           <p style={{ fontSize: 17, lineHeight: 1.5, color: PD.inkSoft, margin: 0, maxWidth: 680 }}>
-            Zviditelni profil, získej nové členy, spravuj členy a fakturaci přes COW.OS — to vše
+            Zviditelni profil, získej nové členy, spravuj členy a fakturaci přes COW.OS - to vše
             z jednoho ceníku. {PLATFORM_PRICING[0].monthlyPrice} Kč/měs s 20 % slevou ročně.
           </p>
 
@@ -55,7 +57,7 @@ export default function ProCoworkingPage() {
       <div style={{ padding: '40px 24px 30px', background: PD.paperLt, borderTop: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-14 md:!py-12">
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
         <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-          — Co dostaneš
+          - Co dostaneš
         </div>
         <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 28 }} className="md:!text-[32px]">
           Šest věcí, co zvednou tvůj coworking
@@ -88,7 +90,7 @@ export default function ProCoworkingPage() {
       <div style={{ padding: '40px 24px', background: PD.paper, borderTop: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-14 md:!py-12">
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
         <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-          — Ceník
+          - Ceník
         </div>
         <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 22 }} className="md:!text-[32px]">
           Tři plány podle velikosti

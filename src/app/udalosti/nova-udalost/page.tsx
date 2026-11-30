@@ -233,7 +233,7 @@ export default function NovaUdalostPage() {
 
         <div className="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 flex items-center gap-3">
           <Zap className="w-5 h-5 text-green-600 flex-shrink-0" />
-          <p className="text-sm text-green-800 font-medium">Aktivní členství — můžete přidávat eventy</p>
+          <p className="text-sm text-green-800 font-medium">Aktivní členství - můžete přidávat eventy</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -374,10 +374,10 @@ export default function NovaUdalostPage() {
                     onChange={(e) => set('coworkingSlug', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
                   >
-                    <option value="">— Vyberte coworking —</option>
+                    <option value="">- Vyberte coworking -</option>
                     {coworkings.map((cw) => (
                       <option key={cw.slug} value={cw.slug}>
-                        {cw.name} — {cw.city}
+                        {cw.name} - {cw.city}
                       </option>
                     ))}
                   </select>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { safeUrl } from '@/lib/safe-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,28 @@ export async function GET(req: NextRequest) {
     const whereExtra = cwFilter ? `AND cp."homeCoworkingSlug" = $1` : '';
     const queryArgs = cwFilter ? [cwFilter] : [];
 
+    // Do veřejného adresáře patří jen profil s členstvím, a to nikdy ne sám od
+    // sebe. Přepínač „Veřejný profil" v /profil má v DB default true, takže
+    // sám o sobě souhlas uživatele neznamená: bez podmínky na tier by se do
+    // adresáře dostal každý, komu PUT /api/profile založí řádek (uloží si
+    // třeba jen telefon), i se jménem, profesí, bio, firmou, fotkou a
+    // domovským coworkingem. Proto musí profil mít tier, a ukončené členství
+    // se ukládá jako 'free', takže to z adresáře zase mizí.
+    // Až se monetizace zapne (nebo přibude opt-in souhlas se zveřejněním,
+    // tedy sloupec s defaultem false), je tohle jediné místo, kde se podmínka
+    // mění.
+    // Propadlé členství se do adresáře nepočítá. Stejné pravidlo drží
+    // isPaidTierActive v src/lib/membership.ts: tier musí být placený nebo
+    // trial, a membershipEnd buď nevyplněné (admin ho nechal otevřené),
+    // nebo v budoucnu. Bez téhle podmínky zůstávali v adresáři lidé, kterým
+    // členství dávno skončilo (ověřeno na živé DB: 4 ze 6 zobrazovaných).
+    const visibilityWhere = `
+        WHERE cp."membershipTier" IS NOT NULL
+          AND cp."membershipTier" <> 'free'
+          AND (cp."membershipEnd" IS NULL OR cp."membershipEnd" > NOW())
+          AND COALESCE(cp."isPublic", true) = true
+          ${whereExtra}`;
+
     const [rows, countResult] = await Promise.all([
       prisma.$queryRawUnsafe<Record<string, unknown>[]>(`
         SELECT
@@ -59,20 +82,15 @@ export async function GET(req: NextRequest) {
           u.image                                   AS "userImage"
         FROM "CoworkerProfile" cp
         INNER JOIN "User" u ON u.id = cp."userId"
-        WHERE COALESCE(cp."isPublic", true) = true
-          AND cp."membershipTier" IS NOT NULL
-          AND cp."membershipTier" NOT IN ('free')
-          ${whereExtra}
+        ${visibilityWhere}
         ORDER BY u.name ASC NULLS LAST
         LIMIT ${limit} OFFSET ${offset}
       `, ...queryArgs),
       prisma.$queryRawUnsafe<[{ count: bigint }]>(`
         SELECT COUNT(*) AS count
         FROM "CoworkerProfile" cp
-        WHERE COALESCE(cp."isPublic", true) = true
-          AND cp."membershipTier" IS NOT NULL
-          AND cp."membershipTier" NOT IN ('free')
-          ${whereExtra}
+        INNER JOIN "User" u ON u.id = cp."userId"
+        ${visibilityWhere}
       `, ...queryArgs),
     ]);
 
@@ -85,8 +103,8 @@ export async function GET(req: NextRequest) {
       bio:               str(row.bio),
       skills:            parseSkills(row.skills),
       avatarUrl:         bool(row.isPhotoPublic, true) ? (str(row.avatarUrl) || str(row.userImage) || null) : null,
-      linkedinUrl:       str(row.linkedinUrl),
-      websiteUrl:        str(row.websiteUrl),
+      linkedinUrl:       safeUrl(row.linkedinUrl) ?? '',
+      websiteUrl:        safeUrl(row.websiteUrl) ?? '',
       homeCoworkingSlug: row.homeCoworkingSlug ? str(row.homeCoworkingSlug) : null,
       phone:             bool(row.isPhonePublic, false) ? (str(row.phone) || null) : null,
       email:             bool(row.isEmailPublic, false) ? (str(row.userEmail) || null) : null,

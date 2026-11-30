@@ -228,7 +228,7 @@ export default function AdminUsersPage() {
     }
   };
 
-  // Full reset — wipe all coworking ownership + claims + cow.os data
+  // Full reset - wipe all coworking ownership + claims + cow.os data
   const handleFullReset = async (user: AdminUser) => {
     setResetting(true);
     setError(null);
@@ -250,7 +250,7 @@ export default function AdminUsersPage() {
       if (c.cowOsMembers) parts.push(`${c.cowOsMembers} members`);
       if (c.cowOsInvoices) parts.push(`${c.cowOsInvoices} invoices`);
       if (c.rolDowngrade) parts.push('role → coworker');
-      setResetResult(parts.length > 0 ? `Smazáno: ${parts.join(', ')}` : 'Nic ke smazání — uživatel byl už čistý');
+      setResetResult(parts.length > 0 ? `Smazáno: ${parts.join(', ')}` : 'Nic ke smazání - uživatel byl už čistý');
       // Refresh user list
       await fetchUsers();
       setTimeout(() => setResetResult(null), 6000);
@@ -328,7 +328,7 @@ export default function AdminUsersPage() {
                 <li>Pokud byl <code>coworking_admin</code> → degrade role na <code>coworker</code></li>
               </ul>
               <p className="text-xs text-gray-500">
-                User account ZŮSTÁVÁ — jen se odpojí od coworkingů. Pending claims jiných uživatelů na stejné coworkingy zůstanou.
+                User account ZŮSTÁVÁ - jen se odpojí od coworkingů. Pending claims jiných uživatelů na stejné coworkingy zůstanou.
               </p>
               {resetTarget.coworkingClaims.length > 0 && (
                 <div className="p-2 bg-orange-50 border border-orange-200 rounded text-xs text-orange-800">
@@ -452,7 +452,7 @@ export default function AdminUsersPage() {
                             : <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center"><User className="w-4 h-4 text-gray-500" /></div>
                           }
                           <div>
-                            <p className="text-sm font-medium text-gray-900">{user.name || '—'}</p>
+                            <p className="text-sm font-medium text-gray-900">{user.name || '-'}</p>
                             <p className="text-xs text-gray-400 font-mono hidden sm:block">{user.id.slice(0, 14)}…</p>
                           </div>
                         </div>
@@ -478,7 +478,7 @@ export default function AdminUsersPage() {
                       <td className="px-4 py-3 text-sm hidden lg:table-cell">
                         {user.membershipEnd
                           ? <span className={expired ? 'text-red-500 font-medium' : 'text-gray-600'}>{new Date(user.membershipEnd).toLocaleDateString('cs-CZ')}</span>
-                          : <span className="text-gray-400">—</span>
+                          : <span className="text-gray-400">-</span>
                         }
                       </td>
 
@@ -517,7 +517,7 @@ export default function AdminUsersPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-gray-300 text-xs">—</span>
+                          <span className="text-gray-300 text-xs">-</span>
                         )}
                       </td>
 
@@ -539,7 +539,7 @@ export default function AdminUsersPage() {
                               onClick={() => setResetTarget(user)}
                               disabled={savingId === user.id || resetting}
                               className="p-1.5 rounded text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors disabled:opacity-40"
-                              title="Plný reset — smazat všechny coworking propojení"
+                              title="Plný reset - smazat všechny coworking propojení"
                             >
                               <Eraser className="w-4 h-4" />
                             </button>
@@ -559,7 +559,7 @@ export default function AdminUsersPage() {
 
         <div className="mt-4 flex items-start gap-6 text-xs text-gray-400">
           <p>Změna role se projeví při příštím přihlášení uživatele (JWT refresh).</p>
-          <p className="flex items-center gap-1"><Zap className="w-3 h-3 text-orange-400" /> = vlastník coworkingu bez osobního členství — klikni pro automatický sync na roční tier.</p>
+          <p className="flex items-center gap-1"><Zap className="w-3 h-3 text-orange-400" /> = vlastník coworkingu bez osobního členství - klikni pro automatický sync na roční tier.</p>
         </div>
       </div>
     </div>

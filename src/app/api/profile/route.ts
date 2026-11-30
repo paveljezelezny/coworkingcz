@@ -1,7 +1,9 @@
+import { validateEventImageUrl } from '@/lib/validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { safeUrl } from '@/lib/safe-url';
 
 // ─── GET /api/profile ────────────────────────────────────────────────────────
 export async function GET() {
@@ -113,6 +115,31 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Neplatné jméno' }, { status: 400 });
   }
 
+  // Typy a délky. Profil se vrací anonymům přes /api/coworkers, takže bez
+  // stropů šlo do veřejného výpisu uložit megabajty textu nebo cizí typ.
+  const textLimits: Array<[string, unknown, number]> = [
+    ['Jméno', name, 100], ['Bio', bio, 2000], ['Profese', profession, 120],
+    ['LinkedIn', linkedinUrl, 300], ['Web', websiteUrl, 300],
+    ['Domovský coworking', homeCoworkingSlug, 150], ['Telefon', phone, 30], ['Firma', company, 150],
+  ];
+  for (const [label, value, max] of textLimits) {
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'string' || value.length > max) {
+      return NextResponse.json({ error: `${label}: neplatná hodnota (max ${max} znaků)` }, { status: 400 });
+    }
+  }
+  if (skills !== undefined && Array.isArray(skills)) {
+    if (skills.length > 30 || skills.some((s: unknown) => typeof s !== 'string' || s.length > 50)) {
+      return NextResponse.json({ error: 'Dovedností může být nejvýš 30, každá do 50 znaků' }, { status: 400 });
+    }
+  }
+  let checkedAvatar: string | null | undefined;
+  if (avatarUrl !== undefined) {
+    const check = validateEventImageUrl(avatarUrl);
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
+    checkedAvatar = check.value;
+  }
+
   // Update User.name
   if (name !== undefined) {
     await prisma.user.update({
@@ -126,10 +153,10 @@ export async function PUT(req: NextRequest) {
   if (bio !== undefined)               profileData.bio = bio.trim() || null;
   if (profession !== undefined)        profileData.profession = profession.trim() || null;
   if (skills !== undefined)            profileData.skills = JSON.stringify(Array.isArray(skills) ? skills : []);
-  if (linkedinUrl !== undefined)       profileData.linkedinUrl = linkedinUrl.trim() || null;
-  if (websiteUrl !== undefined)        profileData.websiteUrl = websiteUrl.trim() || null;
+  if (linkedinUrl !== undefined)       profileData.linkedinUrl = safeUrl(linkedinUrl);
+  if (websiteUrl !== undefined)        profileData.websiteUrl = safeUrl(websiteUrl);
   if (isPublic !== undefined)          profileData.isPublic = Boolean(isPublic);
-  if (avatarUrl !== undefined)         profileData.avatarUrl = avatarUrl || null;
+  if (avatarUrl !== undefined)         profileData.avatarUrl = checkedAvatar ?? null;
   if (homeCoworkingSlug !== undefined) profileData.homeCoworkingSlug = homeCoworkingSlug?.trim() || null;
   if (phone !== undefined)             profileData.phone = phone?.trim() || null;
   if (company !== undefined)           profileData.company = company?.trim() || null;

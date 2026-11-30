@@ -1,0 +1,9 @@
+<!-- Favicon = brandová značka "C" s tečkou, převzatá 1:1 z PDLogoMark
+     (src/components/paper-diary/PDLogo.tsx). Next ji z app/icon.svg naservíruje
+     sám a vygeneruje <link rel="icon">, takže ruční odkaz v layoutu není třeba.
+     Barvy jsou natvrdo: SVG se servíruje mimo React, tokeny sem nedosáhnou.
+     ink = PD.ink #1a1a1a, oranžová = LOGO_ORANGE #ee5a3a. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M 43.5 14.7 A 22 22 0 1 0 43.5 49.3" stroke="#1a1a1a" stroke-width="17" stroke-linecap="round"/>
+  <circle cx="52" cy="32" r="9" fill="#ee5a3a"/>
+</svg>

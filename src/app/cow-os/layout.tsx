@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '@/lib/site';
 
-export const metadata: Metadata = {
-  title: 'COW.OS — Operační systém pro váš coworking | Coworkings.cz',
+export const metadata: Metadata = pageMeta({
+  title: 'COW.OS - operační systém pro váš coworking',
   description:
-    'Správa členů, automatická fakturace, QR platby a přehled o vašem podnikání. COW.OS je operační systém pro moderní coworkingy.',
-};
+    'Správa členů, fakturace s QR platbou a přehled o provozu. COW.OS je nástroj pro provozovatele coworkingů.',
+  path: '/cow-os',
+});
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

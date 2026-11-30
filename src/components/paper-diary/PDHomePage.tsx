@@ -1,6 +1,6 @@
 'use client';
 
-// PDHomePage — Paper Diary homepage. Bere data z DB jako props ze server
+// PDHomePage - Paper Diary homepage. Bere data z DB jako props ze server
 // component (app/page.tsx) a renderuje hero + 4 šuplíky + doporučené prostory
 // + události + marketplace preview + statistický strip.
 
@@ -42,7 +42,7 @@ export interface PDHomeData {
     ageLabel: string;       // "2 h", "1 d"
     budgetLabel: string;    // např. "12 000 Kč" nebo "Dohodou"
   }>;
-  cities: Array<{ name: string; count: number }>;
+  cities: Array<{ name: string; count: number; href?: string }>;
   stats: {
     coworkings: number;
     cities: number;
@@ -60,6 +60,24 @@ function formatNumberCs(n: number): string {
   return String(n);
 }
 
+/** Spojení výčtu česky: "a, b a c". Prázdné položky vypadnou. */
+function joinCs(parts: Array<string | null>): string {
+  const p = parts.filter((x): x is string => !!x);
+  if (p.length === 0) return '';
+  if (p.length === 1) return p[0];
+  return `${p.slice(0, -1).join(', ')} a ${p[p.length - 1]}`;
+}
+
+// Chipy pod vyhledáváním musí vést na filtr, který katalog umí obsloužit.
+// Volný text ("Parking zdarma") nenašel v názvech ani popisech nic.
+const POPULAR_CHIPS = [
+  { label: 'Praha 24/7', href: '/coworkingy?city=Praha&amenity=24h_access' },
+  { label: 'Brno zasedačka', href: '/coworkingy?city=Brno&amenity=meeting_rooms' },
+  { label: 'Hlídání dětí', href: '/coworkingy?amenity=childcare' },
+  { label: 'Day pass do 300', href: '/coworkingy?dayMax=300' },
+  { label: 'Parkování', href: '/coworkingy?amenity=parking' },
+];
+
 // ageLabelFromDate moved to ./helpers.ts (server-safe)
 
 export function PDHomePage({ data }: { data: PDHomeData }) {
@@ -69,6 +87,14 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
 
   const today = new Date();
   const todayStr = `${today.getDate()}. ${today.getMonth() + 1}. ${today.getFullYear()}`;
+
+  // Nulová čísla se na homepage neukazují - "0+ událostí" vypadá jako rozbitý web
+  const heroCounts = joinCs([
+    data.stats.coworkings > 0 ? `${data.stats.coworkings}+ prostorů` : null,
+    data.stats.events > 0 ? `${data.stats.events}+ událostí` : null,
+    data.stats.listings > 0 ? `${data.stats.listings}+ zakázek` : null,
+    data.stats.coworkers > 0 ? `${formatNumberCs(data.stats.coworkers)}+ lidí` : null,
+  ]);
 
   const onSearch = () => {
     const params = new URLSearchParams();
@@ -128,8 +154,7 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
           </h1>
 
           <p style={{ fontSize: 17, lineHeight: 1.5, color: PD.inkSoft, margin: 0, maxWidth: 620 }}>
-            {data.stats.coworkings}+ prostorů, {data.stats.events}+ událostí, {data.stats.listings}+ zakázek a {formatNumberCs(data.stats.coworkers)}+ lidí.
-            Všechno, co potřebuje někdo, kdo nepracuje z domova.
+            {heroCounts ? `${heroCounts}. ` : ''}Všechno, co potřebuje někdo, kdo nepracuje z domova.
           </p>
 
           {/* Search block */}
@@ -163,11 +188,14 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
                   </option>
                 ))}
               </select>
+              {/* Text jde do ?q= a katalog ho hledá v názvu, krátkém popisu a
+                  městě, ne ve vybavení. Placeholder proto slibuje jen názvy -
+                  na vybavení vedou chipy pod vyhledáváním (?amenity=...). */}
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onSearch(); }}
-                placeholder="coworking, zasedačka, dětský koutek…"
+                placeholder="Locus, Impact Hub, Opero…"
                 style={{
                   flex: 1, border: 'none', background: 'transparent',
                   padding: '16px 18px', fontFamily: 'inherit', fontSize: 15, outline: 'none',
@@ -187,25 +215,52 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ fontFamily: PD_FONT_HAND, fontSize: 18, color: PD.inkMuted, marginRight: 4 }}>populární:</span>
-              {['Praha 24/7', 'Brno zasedačka', 'Dětský koutek', 'Day pass <300', 'Parking zdarma'].map((q) => (
+              {POPULAR_CHIPS.map((chip) => (
                 <Link
-                  key={q}
-                  href={`/coworkingy?q=${encodeURIComponent(q)}`}
+                  key={chip.label}
+                  href={chip.href}
                   style={{
                     padding: '5px 12px', fontFamily: 'inherit', fontSize: 12,
                     border: `1px solid ${PD.rule}`, borderRadius: 99,
                     background: PD.paperWhite, color: PD.inkSoft, textDecoration: 'none',
                   }}
                 >
-                  {q}
+                  {chip.label}
                 </Link>
               ))}
+            </div>
+            {/* Města s vlastní stránkou - obyčejné odkazy, ať se na ně dá dojít z homepage */}
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: PD_FONT_HAND, fontSize: 18, color: PD.inkMuted, marginRight: 4 }}>města:</span>
+              {data.cities.filter((c) => c.href && !c.href.includes('?')).slice(0, 8).map((c) => (
+                <Link
+                  key={c.name}
+                  href={c.href as string}
+                  style={{
+                    padding: '5px 12px', fontFamily: 'inherit', fontSize: 12,
+                    border: `1px solid ${PD.rule}`, borderRadius: 99,
+                    background: PD.paperWhite, color: PD.inkSoft, textDecoration: 'none',
+                  }}
+                >
+                  Coworking {c.name} · {c.count}
+                </Link>
+              ))}
+              <Link
+                href="/coworkingy/ceny"
+                style={{
+                  padding: '5px 12px', fontFamily: 'inherit', fontSize: 12,
+                  border: `1px solid ${PD.rule}`, borderRadius: 99,
+                  background: PD.paperWhite, color: PD.inkSoft, textDecoration: 'none',
+                }}
+              >
+                Kolik stojí coworking
+              </Link>
             </div>
           </div>
         </div>
       </NotebookPaper>
 
-      {/* ─ Ekosystém — 4 šuplíky ────────────────────────────── */}
+      {/* ─ Ekosystém - 4 šuplíky ────────────────────────────── */}
       <div
         style={{
           padding: '40px 24px 28px',
@@ -226,7 +281,7 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
         <div className="flex flex-col md:flex-row" style={{ alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24, gap: 8 }}>
           <div>
             <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-              — Čtyři šuplíky
+              - Čtyři šuplíky
             </div>
             <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink }} className="md:!text-[28px]">
               Vyber si, co dneska potřebuješ.
@@ -238,11 +293,12 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style={{ gap: 20 }}>
+          {/* n je syrové číslo: když je nula, velké číslo se vůbec nevykreslí */}
           {[
-            { kind: 'PROSTORY', n: `${data.stats.coworkings}+`,            label: 'Najdi coworking', hint: 'mapa · filtry · rezervace', rot: -1,   c: 'accent' as const, href: '/coworkingy',   washi: PD.accent, paper: '#e6edf5', seed: 11 },
-            { kind: 'UDÁLOSTI', n: `${data.stats.events}+`,                label: 'Události',        hint: 'workshopy · meetupy',       rot:  1,   c: 'amber' as const,  href: '/udalosti',     washi: PD.amber,  paper: '#f4ecd6', seed: 23 },
-            { kind: 'ZAKÁZKY',  n: `${data.stats.listings}+`,              label: 'Marketplace',     hint: 'nabídka · poptávka',        rot: -0.6, c: 'moss' as const,   href: '/marketplace',  washi: PD.moss,   paper: '#e8ede0', seed: 37 },
-            { kind: 'LIDÉ',     n: formatNumberCs(data.stats.coworkers),   label: 'Coworkeři',       hint: 'skills · dostupnost',       rot:  1.5, c: 'coral' as const,  href: '/coworkeri',    washi: PD.coral,  paper: '#f3e3dd', seed: 59 },
+            { kind: 'PROSTORY', n: data.stats.coworkings, label: 'Najdi coworking', hint: 'mapa · filtry · rezervace', rot: -1,   c: 'accent' as const, href: '/coworkingy',   washi: PD.accent, paper: '#e6edf5', seed: 11 },
+            { kind: 'UDÁLOSTI', n: data.stats.events,     label: 'Události',        hint: 'workshopy · meetupy',       rot:  1,   c: 'amber' as const,  href: '/udalosti',     washi: PD.amber,  paper: '#f4ecd6', seed: 23 },
+            { kind: 'ZAKÁZKY',  n: data.stats.listings,   label: 'Marketplace',     hint: 'nabídka · poptávka',        rot: -0.6, c: 'moss' as const,   href: '/marketplace',  washi: PD.moss,   paper: '#e8ede0', seed: 37 },
+            { kind: 'LIDÉ',     n: data.stats.coworkers,  label: 'Coworkeři',       hint: 'skills · dostupnost',       rot:  1.5, c: 'coral' as const,  href: '/coworkeri',    washi: PD.coral,  paper: '#f3e3dd', seed: 59 },
           ].map((card, i) => (
             <Link
               key={i}
@@ -262,9 +318,11 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
               <div style={{ fontFamily: PD_FONT_MONO, fontSize: 13, letterSpacing: 2, fontWeight: 700, color: toneColor(card.c), marginBottom: 12 }}>
                 {card.kind}
               </div>
-              <div style={{ fontSize: 52, fontWeight: 500, letterSpacing: '-0.04em', fontFamily: PD_FONT_DISPLAY, lineHeight: 1, marginBottom: 8, color: PD.ink }}>
-                {card.n}
-              </div>
+              {card.n > 0 && (
+                <div style={{ fontSize: 52, fontWeight: 500, letterSpacing: '-0.04em', fontFamily: PD_FONT_DISPLAY, lineHeight: 1, marginBottom: 8, color: PD.ink }}>
+                  {formatNumberCs(card.n)}+
+                </div>
+              )}
               <div style={{ fontSize: 17, fontWeight: 600, color: PD.ink, marginBottom: 6 }}>
                 {card.label}
               </div>
@@ -292,7 +350,7 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
           <div className="flex flex-col md:flex-row" style={{ alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20, gap: 8 }}>
             <div>
               <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-                — Doporučujeme tento týden
+                - Doporučujeme tento týden
               </div>
               <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink }} className="md:!text-[28px]">
                 Tři místa, co se teď vyplatí zkusit.
@@ -371,7 +429,7 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
         <div style={{ padding: '36px 24px 40px', background: PD.paper, borderRight: `1px solid ${PD.rule}`, position: 'relative' }} className="md:!pl-24 md:!pr-10 md:!py-10">
           <div style={{ position: 'absolute', top: 0, bottom: 0, left: 56, width: 1, background: PD.margin, opacity: 0.6 }} className="hidden md:block" />
           <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-            — Kalendář
+            - Kalendář
           </div>
           <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 18 }}>
             Nadcházející události
@@ -425,14 +483,14 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
         {/* Marketplace preview */}
         <div style={{ padding: '36px 24px 40px', background: PD.paperLt }} className="md:!pl-10 md:!pr-14 md:!py-10">
           <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 4 }}>
-            — Marketplace · čerstvé
+            - Marketplace · čerstvé
           </div>
           <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 18 }}>
             Nabídky a poptávky
           </div>
           {data.listings.length === 0 && (
             <div style={{ fontFamily: PD_FONT_HAND, fontSize: 19, color: PD.inkMuted, padding: '24px 0' }}>
-              → marketplace je tichý — buď první
+              → marketplace je tichý - buď první
             </div>
           )}
           {data.listings.slice(0, 4).map((m) => (
@@ -456,7 +514,7 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
               <div>
                 <div style={{ fontSize: 14, fontWeight: 500, color: PD.ink, marginBottom: 2 }}>{m.title}</div>
                 <div style={{ fontSize: 12, color: PD.inkMuted }}>
-                  {m.userName} · {m.location || '—'} · {m.ageLabel}
+                  {m.userName} · {m.location || '-'} · {m.ageLabel}
                 </div>
               </div>
               <div style={{ fontFamily: PD_FONT_MONO, fontSize: 12, color: PD.ink, textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -473,14 +531,14 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
         className="grid grid-cols-2 md:grid-cols-4 md:!px-14 md:!py-7 gap-x-6 gap-y-4"
       >
         {[
-          { k: `${data.stats.coworkings}+`,            l: 'coworkingů' },
-          { k: `${data.stats.cities}+`,                l: 'měst v ČR' },
-          { k: `${formatNumberCs(data.stats.coworkers)}+`, l: 'coworkerů' },
-          { k: `${data.stats.events}+`,                l: 'akcí v plánu' },
-        ].map((s, i) => (
+          { k: data.stats.coworkings, l: 'coworkingů' },
+          { k: data.stats.cities,     l: 'měst v ČR' },
+          { k: data.stats.coworkers,  l: 'coworkerů' },
+          { k: data.stats.events,     l: 'akcí v plánu' },
+        ].filter((s) => s.k > 0).map((s, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 36, fontWeight: 500, letterSpacing: '-0.04em' }} className="md:!text-[44px]">
-              {s.k}
+              {formatNumberCs(s.k)}+
             </div>
             <div style={{ fontSize: 13, opacity: 0.7 }}>{s.l}</div>
           </div>
@@ -490,5 +548,5 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
   );
 }
 
-// Helpers (listingKindFromCategory, ageLabelFromDate) jsou v helpers.ts —
+// Helpers (listingKindFromCategory, ageLabelFromDate) jsou v helpers.ts -
 // musí být v non-client modulu, jinak Next.js SSR build padá s "l is not a function".

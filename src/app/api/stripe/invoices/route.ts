@@ -28,7 +28,7 @@ export async function GET() {
       );
       customerId = rows[0]?.id ?? null;
     } catch {
-      // Sloupec neexistuje ještě — fallback na email lookup
+      // Sloupec neexistuje ještě - fallback na email lookup
     }
 
     // Pokud nemáme customerId, hledáme zákazníka ve Stripe podle emailu

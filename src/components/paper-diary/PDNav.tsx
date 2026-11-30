@@ -63,7 +63,7 @@ export function PDNav() {
         >
           {/* Logo + desktop nav */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-            <Link href="/" aria-label="coworkings.cz — domů" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+            <Link href="/" aria-label="coworkings.cz - domů" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
               <PDLogo variant="horizontal" markSize={30} />
             </Link>
 

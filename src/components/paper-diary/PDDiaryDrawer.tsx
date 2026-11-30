@@ -1,9 +1,9 @@
 'use client';
 
-// PDDiaryDrawer — slide-in panel ("můj dnešek") s hodinovým rozvrhem.
+// PDDiaryDrawer - slide-in panel ("můj dnešek") s hodinovým rozvrhem.
 // Pavel explicitně chtěl: timeline NENÍ stále viditelný, otevírá se z navu.
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PD, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO, PD_PAPER_BG } from './tokens';
 
 const SAMPLE_SCHEDULE: Record<number, { tag: string; label: string; note: string; tone: string }> = {
@@ -16,6 +16,13 @@ const SAMPLE_SCHEDULE: Record<number, { tag: string; label: string; note: string
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
 export function PDDiaryDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Obsah šuplíku je ukázka s vymyšleným rozvrhem. Dokud ho člověk neotevře,
+  // nerenderuje se: jinak by ten text byl v HTML každé stránky a roboti by ho
+  // četli jako její obsah (včetně jména zavřeného coworkingu).
+  const [everOpened, setEverOpened] = useState(false);
+  useEffect(() => { if (open) setEverOpened(true); }, [open]);
+  const showContent = open || everOpened;
+
   // Esc to close
   useEffect(() => {
     if (!open) return;
@@ -52,6 +59,7 @@ export function PDDiaryDrawer({ open, onClose }: { open: boolean; onClose: () =>
           overflowY: 'auto',
         }}
       >
+        {showContent && (<>
         {/* Header */}
         <div
           style={{
@@ -141,6 +149,7 @@ export function PDDiaryDrawer({ open, onClose }: { open: boolean; onClose: () =>
             Toto je ukázka. Skutečný rozvrh propojíme s tvými rezervacemi a událostmi.
           </p>
         </div>
+        </>)}
       </aside>
     </>
   );

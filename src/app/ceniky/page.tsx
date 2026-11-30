@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { PLATFORM_PRICING, COWORKER_MEMBERSHIP, COWORKER_MEMBERSHIP_BENEFITS } from '@/lib/types';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
+import { VAT_RATE_PCT, withVat } from '@/lib/operator';
 import { NotebookPaper, Washi, Stamp } from '@/components/paper-diary/primitives';
 
 type Audience = 'majitele' | 'coworkery';
@@ -23,7 +24,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Co je COW.OS?',
-    a: 'COW.OS je nástroj pro provozovatele coworkingů — správa členů, fakturace, plány, QR platby. Součástí každého plánu provozovatele.',
+    a: 'COW.OS je nástroj pro provozovatele coworkingů - správa členů, fakturace, plány, QR platby. Součástí každého plánu provozovatele.',
   },
 ];
 
@@ -94,6 +95,12 @@ export default function CenikyPage() {
             </span>
           </div>
 
+          {/* DPH - ceny v ceníku jsou bez daně, spotřebitel musí vidět i konečnou částku */}
+          <p style={{ fontSize: 13, color: PD.inkMuted, marginBottom: 24, maxWidth: 600 }}>
+            Všechny ceny jsou <strong>bez DPH</strong>. Provozovatel platformy je plátcem DPH,
+            k ceně se připočítává {VAT_RATE_PCT} %.
+          </p>
+
           {/* Plans */}
           {audience === 'majitele' ? (
             <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: 22, marginBottom: 50 }}>
@@ -125,7 +132,7 @@ export default function CenikyPage() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
                       <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 48, fontWeight: 500, letterSpacing: '-0.04em', color: PD.ink, lineHeight: 1 }}>{display}</span>
-                      <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs</span>
+                      <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs bez DPH</span>
                     </div>
                     {yearly && (
                       <div style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin, marginBottom: 10 }}>
@@ -140,11 +147,11 @@ export default function CenikyPage() {
                         </li>
                         <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                           <span style={{ color: PD.moss }}>✓</span>
-                          <span><b>{p.includedAddresses}</b> adresa{p.includedAddresses === 1 ? '' : 'y'} v ceně, další {p.extraAddressPrice} Kč</span>
+                          <span><b>{p.includedAddresses}</b> adresa{p.includedAddresses === 1 ? '' : 'y'} v ceně, další {p.extraAddressPrice} Kč bez DPH</span>
                         </li>
                         <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                           <span style={{ color: PD.moss }}>✓</span>
-                          <span>COW.OS — správa členů, fakturace, QR platby</span>
+                          <span>COW.OS - správa členů, fakturace, QR platby</span>
                         </li>
                         <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                           <span style={{ color: PD.moss }}>✓</span>
@@ -179,7 +186,10 @@ export default function CenikyPage() {
                   <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 56, fontWeight: 500, letterSpacing: '-0.04em', color: PD.ink, lineHeight: 1 }}>
                     {yearly ? COWORKER_MEMBERSHIP.yearlyMonthlyPrice : COWORKER_MEMBERSHIP.monthlyPrice}
                   </span>
-                  <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs</span>
+                  <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs bez DPH</span>
+                </div>
+                <div style={{ fontSize: 13, color: PD.inkMuted, marginBottom: 4 }}>
+                  s DPH {withVat(yearly ? COWORKER_MEMBERSHIP.yearlyMonthlyPrice : COWORKER_MEMBERSHIP.monthlyPrice)} Kč/měs
                 </div>
                 {yearly && (
                   <div style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin, marginBottom: 10 }}>
@@ -221,10 +231,13 @@ export default function CenikyPage() {
                   <span style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 56, fontWeight: 500, letterSpacing: '-0.04em', color: PD.ink, lineHeight: 1 }}>
                     {Math.round(COWORKER_MEMBERSHIP.teamYearlyPrice / 12)}
                   </span>
-                  <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs · ročně</span>
+                  <span style={{ fontSize: 14, color: PD.inkMuted }}>Kč/měs bez DPH · ročně</span>
+                </div>
+                <div style={{ fontSize: 13, color: PD.inkMuted, marginBottom: 4 }}>
+                  s DPH {withVat(Math.round(COWORKER_MEMBERSHIP.teamYearlyPrice / 12))} Kč/měs
                 </div>
                 <div style={{ fontFamily: PD_FONT_HAND, fontSize: 16, color: PD.margin, marginBottom: 10 }}>
-                  {COWORKER_MEMBERSHIP.teamMaxMembers} lidí · {COWORKER_MEMBERSHIP.teamYearlyPrice} Kč/rok
+                  {COWORKER_MEMBERSHIP.teamMaxMembers} lidí · {COWORKER_MEMBERSHIP.teamYearlyPrice} Kč/rok bez DPH
                 </div>
                 <div style={{ borderTop: `1px dashed ${PD.ruleSoft}`, paddingTop: 14, marginTop: 14 }}>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
@@ -264,7 +277,7 @@ export default function CenikyPage() {
           {/* FAQ */}
           <div style={{ marginTop: 30 }}>
             <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 8 }}>
-              — Často kladené otázky
+              - Často kladené otázky
             </div>
             <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 18 }}>
               Co se nejvíc ptáte

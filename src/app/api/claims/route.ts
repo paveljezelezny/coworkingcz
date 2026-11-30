@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
+import { escapeHtml } from '@/lib/email/templates';
+import { coworkingsData } from '@/lib/data/coworkings';
 import { randomUUID } from 'crypto';
 
 function publicAppUrl(): string {
@@ -29,7 +31,7 @@ async function logAudit(claimId: string, action: string, actorUserId: string | n
   }
 }
 
-// POST /api/claims — submit a coworking claim
+// POST /api/claims - submit a coworking claim
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -37,10 +39,43 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { coworkingSlug, coworkingName, businessEmail, message } = await req.json();
+    const body = await req.json();
+    const coworkingSlug = typeof body?.coworkingSlug === 'string' ? body.coworkingSlug.trim() : '';
+    // Délky ořízneme hned - obojí jde do DB i do notifikačního mailu adminovi.
+    const businessEmail = typeof body?.businessEmail === 'string' ? body.businessEmail.trim().slice(0, 254) : null;
+    const message = typeof body?.message === 'string' ? body.message.slice(0, 2000) : null;
 
-    if (!coworkingSlug || !coworkingName) {
+    if (!coworkingSlug) {
       return NextResponse.json({ error: 'Chybí povinná pole' }, { status: 400 });
+    }
+
+    // Název si od klienta nebereme. Schvalovací UI v /admin/zadosti zobrazuje
+    // právě coworkingName, takže by si žadatel mohl napsat jméno jiného
+    // coworkingu a admin by schvaloval něco jiného, než co vidí. Zdroj pravdy
+    // jsou statická data - slug, který v nich není, claimovat nejde.
+    const base = coworkingsData.find((cw) => cw.slug === coworkingSlug);
+    if (!base) {
+      return NextResponse.json({ error: 'Coworking neexistuje' }, { status: 404 });
+    }
+    const coworkingName = base.name;
+
+    // Zavřený nebo smazaný coworking nárokovat nejde - veřejně ho nikde nevidíme
+    // (katalog, mapa, sitemap i detail ho filtrují), tak ať na něj nejde ani
+    // poslat žádost. isActive je i ve statických datech, override z
+    // CoworkingEdit.data ho může přebít oběma směry - mergujeme stejně jako
+    // /api/coworkings a sitemap: { ...base, ...override }.
+    const editRow = await prisma.coworkingEdit.findUnique({
+      where: { coworkingSlug },
+      select: { data: true },
+    });
+    const rawOverride = editRow?.data;
+    const override =
+      rawOverride && typeof rawOverride === 'object' && !Array.isArray(rawOverride)
+        ? (rawOverride as Record<string, unknown>)
+        : {};
+    const merged = { ...(base as unknown as Record<string, unknown>), ...override };
+    if (merged.deleted || merged.isActive === false) {
+      return NextResponse.json({ error: 'Tento coworking už v katalogu není' }, { status: 404 });
     }
 
     const userId = session.user.id;
@@ -57,11 +92,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Tento coworking jsi již nárokoval' }, { status: 400 });
     }
 
-    // Check if this coworking is already claimed by someone else
-    const otherClaim = await prisma.coworkingEdit.findUnique({
-      where: { coworkingSlug },
+    // Check if this coworking is already claimed by someone else.
+    // Zdroj pravdy pro vlastnictví = CoworkingClaim se status='approved'.
+    // CoworkingEdit je jen data-override tabulka - řádek tam vznikne i po editu
+    // super_adminem, takže by z každého editu udělal „obsazený" coworking.
+    // Stejné pravidlo drží /api/coworking-edits a .../bulk-status.
+    const otherOwner = await prisma.coworkingClaim.findFirst({
+      where: { coworkingSlug, status: 'approved', NOT: { userId } },
+      select: { id: true },
     });
-    const alreadyOwned = !!(otherClaim && otherClaim.userId !== userId);
+    const alreadyOwned = !!otherOwner;
 
     // Determine initial status:
     //   - super_admin claimující volný coworking → auto-approved
@@ -91,12 +131,17 @@ export async function POST(req: NextRequest) {
 
     await logAudit(claim.id, auditAction, userId, null, initialStatus);
 
-    // For auto-approve super_admin: rovnou vytvořit CoworkingEdit
+    // For auto-approve super_admin: rovnou vytvořit CoworkingEdit.
+    // Existující řádek necháváme na pokoji - přepsat `userId` by znamenalo, že
+    // původní vlastník přijde o přístup do /spravce (viz canManage v
+    // /api/coworkings/[slug]/edit). Admin PUT v /api/admin/coworkings/[slug]
+    // to ze stejného důvodu nedělá taky. Vlastnictví určuje schválený claim,
+    // takže super_admin se k editaci dostane i bez přepisu.
     if (initialStatus === 'approved') {
       await prisma.coworkingEdit.upsert({
         where: { coworkingSlug },
         create: { coworkingSlug, userId, data: {} },
-        update: { userId },
+        update: {},
       });
       // Note: super_admin už role nepotřebuje upgradovat
     }
@@ -117,18 +162,26 @@ export async function POST(req: NextRequest) {
 
 Coworking: ${coworkingName} (${coworkingSlug})
 Žadatel:   ${claimerLabel}
-Typ:       ${initialStatus === 'transfer_pending' ? 'PŘEVOD — coworking už má aktivního ownera' : 'Přivlastnění volného coworkingu'}
+Typ:       ${initialStatus === 'transfer_pending' ? 'PŘEVOD - coworking už má aktivního ownera' : 'Přivlastnění volného coworkingu'}
 ${businessEmail ? `Firemní email: ${businessEmail}\n` : ''}${message ? `Zpráva žadatele:\n${message}\n` : ''}
 Schválit / zamítnout: ${publicAppUrl()}/admin/zadosti
 `;
+        // Vše, co pochází od uživatele, jde do HTML jen přes escapeHtml -
+        // stejné pravidlo jako v src/lib/email/templates.ts.
+        const safeHeading = escapeHtml(subject.replace('[COW] ', ''));
+        const safeName = escapeHtml(coworkingName);
+        const safeSlug = escapeHtml(coworkingSlug);
+        const safeClaimer = escapeHtml(claimerLabel);
+        const safeBusinessEmail = businessEmail ? escapeHtml(businessEmail) : '';
+        const safeMessage = message ? escapeHtml(message) : '';
         const html = `<!doctype html><html><body style="font-family:system-ui;color:#1c1c1c;line-height:1.5;padding:20px;background:#f5f3ee;">
 <div style="max-width:560px;margin:0 auto;background:#fffdf8;border:1px solid #1c1c1c;padding:24px 28px;">
-<h2 style="margin:0 0 12px;font-size:18px;">${subject.replace('[COW] ', '')}</h2>
-<p><strong>Coworking:</strong> ${coworkingName} <code style="font-size:12px;color:#666;">(${coworkingSlug})</code></p>
-<p><strong>Žadatel:</strong> ${claimerLabel}</p>
-<p><strong>Typ:</strong> ${initialStatus === 'transfer_pending' ? '⚠️ PŘEVOD — coworking už má aktivního ownera' : 'Přivlastnění volného coworkingu'}</p>
-${businessEmail ? `<p><strong>Firemní email:</strong> ${businessEmail}</p>` : ''}
-${message ? `<p><strong>Zpráva žadatele:</strong></p><blockquote style="margin:8px 0;padding:8px 12px;border-left:3px solid #c76a54;background:#faf6ee;">${message}</blockquote>` : ''}
+<h2 style="margin:0 0 12px;font-size:18px;">${safeHeading}</h2>
+<p><strong>Coworking:</strong> ${safeName} <code style="font-size:12px;color:#666;">(${safeSlug})</code></p>
+<p><strong>Žadatel:</strong> ${safeClaimer}</p>
+<p><strong>Typ:</strong> ${initialStatus === 'transfer_pending' ? '⚠️ PŘEVOD - coworking už má aktivního ownera' : 'Přivlastnění volného coworkingu'}</p>
+${safeBusinessEmail ? `<p><strong>Firemní email:</strong> ${safeBusinessEmail}</p>` : ''}
+${safeMessage ? `<p><strong>Zpráva žadatele:</strong></p><blockquote style="margin:8px 0;padding:8px 12px;border-left:3px solid #c76a54;background:#faf6ee;">${safeMessage}</blockquote>` : ''}
 <p style="margin-top:18px;"><a href="${publicAppUrl()}/admin/zadosti" style="display:inline-block;padding:10px 18px;background:#1c1c1c;color:#fffdf8;text-decoration:none;font-weight:600;">Otevřít admin žádostí →</a></p>
 </div></body></html>`;
         // Fire-and-forget per admin
@@ -160,7 +213,7 @@ ${message ? `<p><strong>Zpráva žadatele:</strong></p><blockquote style="margin
   }
 }
 
-// GET /api/claims — get all claims for current user
+// GET /api/claims - get all claims for current user
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -189,7 +242,7 @@ export async function GET(req: NextRequest) {
         }
       }
     } catch {
-      // DB issue — fall back to original claim names
+      // DB issue - fall back to original claim names
     }
   }
 

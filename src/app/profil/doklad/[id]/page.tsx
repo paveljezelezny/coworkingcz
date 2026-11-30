@@ -3,13 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Printer, ArrowLeft, Download } from 'lucide-react';
+import { OPERATOR, VAT_RATE_PCT } from '@/lib/operator';
 
 // ── Typování faktury ────────────────────────────────────────────────────────
 
 interface InvoiceData {
   id: string;
   number: string | null;
-  amount: number;        // haléře
+  amount: number;        // haléře, celkem včetně DPH
+  tax: number | null;      // haléře, jen když daň spočítal Stripe Tax
+  netAmount: number | null; // haléře, základ daně od Stripu
   currency: string;
   status: string;
   date: number;          // unix
@@ -22,16 +25,26 @@ interface InvoiceData {
   customerAddress: string | null;
 }
 
-// ── Firma (dodavatel) ─────────────────────────────────────────────────────────
-const SUPPLIER = {
-  name:    'Cokoliv s.r.o.',
-  ico:     '10696199',
-  address: 'Vlkova 2725/34a',
-  city:    'Praha 3 – Žižkov',
-  zip:     '130 00',
-  email:   'info@coworkings.cz',
-  court:   'Městský soud v Praze, oddíl C, vložka 346789',
-};
+// Dodavatel se bere z jednoho místa pravdy (src/lib/operator.ts). Dřív tu byla
+// vlastní konstanta s jinou firmou, jiným IČO i jinou spisovou značkou, než má
+// provozovatel uvedený v obchodních podmínkách.
+
+/**
+ * Rozpad ceny na základ daně a DPH, nebo null, když ho nelze doložit.
+ *
+ * Ceník uvádí ceny bez DPH, takže daň má k ceně připočítat Stripe (Stripe Tax
+ * v režimu exclusive) a my jeho čísla jen opíšeme. Když je nepošle, žádný
+ * rozpad neexistuje: zákazník zaplatil přesně účtovanou částku a daň k ní
+ * nikdo nepřipočetl. Dopočítat ji zpětně by znamenalo napsat na daňový doklad
+ * číslo, které se nikdy nestalo, takže radši vrátíme null a doklad to přizná.
+ *
+ * Jinými slovy: než se zapnou platby, musí být Stripe Tax nakonfigurovaný.
+ */
+function vatBreakdown(invoice: InvoiceData): { net: number; tax: number; ratePct: number } | null {
+  if (invoice.tax === null || invoice.netAmount === null) return null;
+  const { netAmount: net, tax } = invoice;
+  return { net, tax, ratePct: net > 0 ? Math.round((tax / net) * 100) : VAT_RATE_PCT };
+}
 
 function formatAmount(amount: number, currency: string): string {
   return new Intl.NumberFormat('cs-CZ', {
@@ -88,10 +101,11 @@ export default function DokladPage() {
   }
 
   const docNumber = invoice.number ?? invoice.id.slice(-8).toUpperCase();
+  const vat = vatBreakdown(invoice);
 
   return (
     <div>
-      {/* Toolbar — skrytý při tisku */}
+      {/* Toolbar - skrytý při tisku */}
       <div className="print:hidden bg-white border-b px-6 py-3 flex items-center gap-4">
         <button
           onClick={() => router.back()}
@@ -119,7 +133,7 @@ export default function DokladPage() {
         </div>
       </div>
 
-      {/* Doklad — A4 layout */}
+      {/* Doklad - A4 layout */}
       <div className="max-w-[794px] mx-auto my-8 print:my-0 print:max-w-none">
         <div className="bg-white shadow-sm print:shadow-none p-12 print:p-10 min-h-[1123px]">
 
@@ -127,12 +141,13 @@ export default function DokladPage() {
           <div className="flex justify-between items-start mb-12">
             {/* Dodavatel */}
             <div>
-              <div className="text-2xl font-bold text-gray-900 mb-1">{SUPPLIER.name}</div>
+              <div className="text-2xl font-bold text-gray-900 mb-1">{OPERATOR.name}</div>
               <div className="text-sm text-gray-600 space-y-0.5">
-                <div>{SUPPLIER.address}</div>
-                <div>{SUPPLIER.zip} {SUPPLIER.city}</div>
-                <div className="mt-1">IČO: {SUPPLIER.ico}</div>
-                <div className="text-xs text-gray-400 mt-1">{SUPPLIER.court}</div>
+                <div>{OPERATOR.street}</div>
+                <div>{OPERATOR.city}</div>
+                <div className="mt-1">IČO: {OPERATOR.ico}</div>
+                <div>DIČ: {OPERATOR.dic}</div>
+                <div className="text-xs text-gray-400 mt-1">{OPERATOR.court}, {OPERATOR.fileRef}</div>
               </div>
             </div>
 
@@ -168,7 +183,9 @@ export default function DokladPage() {
               <tr className="border-b border-gray-200">
                 <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-widest pb-3">Popis</th>
                 <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-widest pb-3">Období</th>
-                <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-widest pb-3">Částka</th>
+                <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-widest pb-3">
+                  {vat ? 'Cena bez DPH' : 'Částka'}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -177,10 +194,10 @@ export default function DokladPage() {
                   {invoice.description ?? 'Předplatné COWORKINGS.cz'}
                 </td>
                 <td className="py-4 text-right text-sm text-gray-500">
-                  {formatDate(invoice.periodStart)} – {formatDate(invoice.periodEnd)}
+                  {formatDate(invoice.periodStart)} - {formatDate(invoice.periodEnd)}
                 </td>
                 <td className="py-4 text-right text-sm font-semibold text-gray-900">
-                  {formatAmount(invoice.amount, invoice.currency)}
+                  {formatAmount(vat ? vat.net : invoice.amount, invoice.currency)}
                 </td>
               </tr>
             </tbody>
@@ -189,16 +206,25 @@ export default function DokladPage() {
           {/* Celková částka */}
           <div className="flex justify-end mb-12">
             <div className="w-64">
-              <div className="flex justify-between py-2 text-sm text-gray-600">
-                <span>Mezisoučet</span>
-                <span>{formatAmount(invoice.amount, invoice.currency)}</span>
-              </div>
-              <div className="flex justify-between py-2 text-sm text-gray-500">
-                <span>DPH</span>
-                <span>Nejsme plátci DPH</span>
-              </div>
+              {vat ? (
+                <>
+                  <div className="flex justify-between py-2 text-sm text-gray-600">
+                    <span>Základ daně</span>
+                    <span>{formatAmount(vat.net, invoice.currency)}</span>
+                  </div>
+                  <div className="flex justify-between py-2 text-sm text-gray-600">
+                    <span>DPH {vat.ratePct} %</span>
+                    <span>{formatAmount(vat.tax, invoice.currency)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="py-2 text-xs text-amber-700 leading-relaxed">
+                  Platební brána k této platbě neposlala rozpad DPH. Doklad proto uvádí jen
+                  celkovou zaplacenou částku.
+                </div>
+              )}
               <div className="flex justify-between pt-3 border-t-2 border-gray-900 text-base font-bold text-gray-900">
-                <span>Celkem</span>
+                <span>Celkem k úhradě</span>
                 <span>{formatAmount(invoice.amount, invoice.currency)}</span>
               </div>
             </div>
@@ -206,8 +232,8 @@ export default function DokladPage() {
 
           {/* Patička */}
           <div className="border-t border-gray-200 pt-6 text-xs text-gray-400 text-center space-y-1">
-            <div>{SUPPLIER.name} · IČO {SUPPLIER.ico} · {SUPPLIER.address}, {SUPPLIER.zip} {SUPPLIER.city}</div>
-            <div>{SUPPLIER.court}</div>
+            <div>{OPERATOR.name} · IČO {OPERATOR.ico} · DIČ {OPERATOR.dic} · {OPERATOR.street}, {OPERATOR.city}</div>
+            <div>{OPERATOR.court}, {OPERATOR.fileRef}</div>
             <div className="mt-2 text-gray-300">Doklad vygenerován platformou COWORKINGS.cz</div>
           </div>
 

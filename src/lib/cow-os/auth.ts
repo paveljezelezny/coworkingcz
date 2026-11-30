@@ -1,5 +1,5 @@
 /**
- * COW.OS auth helpers — verify coworking ownership for multi-tenant isolation
+ * COW.OS auth helpers - verify coworking ownership for multi-tenant isolation
  */
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -12,7 +12,7 @@ export interface CowOsAuthResult {
   role?: string;
   /** The INTERNAL original coworkingSlug (used as PK in all COW.OS tables) */
   coworkingSlug?: string;
-  /** The effective URL slug (custom or original) — use for display only */
+  /** The effective URL slug (custom or original) - use for display only */
   displaySlug?: string;
   error?: string;
   status?: number;

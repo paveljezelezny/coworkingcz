@@ -98,7 +98,9 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Search + Add bar */}
+      {/* Search bar. Tlačítko „+ Přidat" tady schválně není - zakládání
+          nových coworkingů není hotové a /admin/pridat už jen vysvětluje,
+          jak se nový záznam přidává zatím. Vrátíme ho, až funkce bude. */}
       <div className="flex flex-col md:flex-row" style={{ gap: 10, marginBottom: 18, alignItems: 'stretch' }}>
         <div style={{ flex: 1, position: 'relative' }}>
           <input
@@ -118,12 +120,6 @@ export default function AdminDashboard() {
           <option value="city">Seřadit: Město</option>
           <option value="capacity">Seřadit: Kapacita</option>
         </select>
-        <Link
-          href="/admin/pridat"
-          style={{ padding: '11px 18px', background: PD.ink, color: PD.paperWhite, fontFamily: PD_FONT_BODY, fontSize: 14, fontWeight: 600, textDecoration: 'none', boxShadow: `2px 2px 0 ${PD.margin}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap' }}
-        >
-          + Přidat
-        </Link>
       </div>
 
       {/* List */}
@@ -145,7 +141,7 @@ export default function AdminDashboard() {
           </div>
         ) : filteredCoworkings.map((cw) => {
           const cap = cw.capacity || 0;
-          let planLabel = '—';
+          let planLabel = '-';
           let planColor: string = PD.inkMuted;
           if (cap > 0 && cap < 30) { planLabel = 'Malý'; planColor = PD.inkSoft; }
           else if (cap > 0 && cap <= 60) { planLabel = 'Střední'; planColor = PD.accent; }
@@ -162,15 +158,15 @@ export default function AdminDashboard() {
               </div>
               <div style={{ fontSize: 13, color: PD.inkSoft }}>{cw.city}</div>
               <div style={{ fontFamily: PD_FONT_MONO, fontSize: 13, color: PD.ink }}>
-                {cw.capacity || '—'}
+                {cw.capacity || '-'}
               </div>
               <div>
-                {planLabel !== '—' ? (
+                {planLabel !== '-' ? (
                   <span style={{ fontFamily: PD_FONT_MONO, fontSize: 10, letterSpacing: 1, padding: '2px 8px', border: `1px solid ${planColor}`, color: planColor, textTransform: 'uppercase', fontWeight: 700 }}>
                     {planLabel}
                   </span>
                 ) : (
-                  <span style={{ color: PD.inkMuted }}>—</span>
+                  <span style={{ color: PD.inkMuted }}>-</span>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

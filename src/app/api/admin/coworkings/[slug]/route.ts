@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { coworkingsData } from '@/lib/data/coworkings';
 import { prisma } from '@/lib/prisma';
 
-// Give Vercel 30s — needed when payload contains compressed photo base64
+// Give Vercel 30s - needed when payload contains compressed photo base64
 export const maxDuration = 30;
 
 interface RouteParams {
@@ -13,10 +13,18 @@ interface RouteParams {
 
 /**
  * GET /api/admin/coworkings/[slug]
- * Returns a single coworking with DB overrides merged
+ * Returns a single coworking with DB overrides merged - vyžaduje super_admin session
  */
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    // Auth: pouze super_admin - odpověď obsahuje adminské příznaky (deleted,
+    // isActive, isVerified) i base64 fotky, které veřejné /api/coworkings
+    // záměrně filtruje a ořezává
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user as any)?.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Přístup odmítnut' }, { status: 403 });
+    }
+
     const base = coworkingsData.find((cw) => cw.slug === params.slug);
     if (!base) {
       return NextResponse.json({ error: 'Coworking not found' }, { status: 404 });
@@ -44,7 +52,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
 /**
  * PUT /api/admin/coworkings/[slug]
- * Saves edits — vyžaduje super_admin session
+ * Saves edits - vyžaduje super_admin session
  */
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
@@ -66,7 +74,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Coworking not found' }, { status: 404 });
     }
 
-    // Merge přes existující override — admin edit nesmí smazat dřívější klíče.
+    // Merge přes existující override - admin edit nesmí smazat dřívější klíče.
     // userId se nastavuje jen při create: vlastnictví drží approved CoworkingClaim
     // a přepis userId na admina by majiteli vzal přístup do /spravce.
     const existing = await prisma.coworkingEdit.findUnique({
@@ -101,7 +109,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
 /**
  * DELETE /api/admin/coworkings/[slug]
- * Marks coworking as deleted — vyžaduje super_admin session
+ * Marks coworking as deleted - vyžaduje super_admin session
  */
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
@@ -120,7 +128,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Coworking not found' }, { status: 404 });
     }
 
-    // Preserve any prior override data — merge rather than overwrite, so a soft
+    // Preserve any prior override data - merge rather than overwrite, so a soft
     // delete doesn't wipe phone/photos/etc. set by earlier edits (that way if
     // the coworking is ever un-deleted the edits are still there).
     const existing = await prisma.coworkingEdit.findUnique({
@@ -130,7 +138,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const prior = (existing?.data as Record<string, unknown> | null) ?? {};
     const mergedData = { ...prior, deleted: true };
 
-    // userId jen při create — nepřepisovat vlastníka na admina (viz PUT)
+    // userId jen při create - nepřepisovat vlastníka na admina (viz PUT)
     await prisma.coworkingEdit.upsert({
       where: { coworkingSlug: params.slug },
       update: { data: mergedData },

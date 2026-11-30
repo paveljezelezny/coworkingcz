@@ -1,83 +1,65 @@
 import { MetadataRoute } from 'next';
-import { coworkingsData } from '@/lib/data/coworkings';
-import { prisma } from '@/lib/prisma';
+import { getLocations, latestUpdate, loadCatalog, entriesInLocation } from '@/lib/catalog';
+import { CATALOG_UPDATED, SITE_URL, isPublicLaunch } from '@/lib/site';
 
+// Sitemap se přegeneruje nejpozději za hodinu, ať zachytí úpravy v DB
+// (změna veřejného slugu, skrytí prostoru) i bez nového nasazení.
+export const revalidate = 3600;
+
+// Datum poslední úpravy právních textů (viz effectiveDate na stránkách).
+const LEGAL_UPDATED = '2026-11-03';
+
+/**
+ * Sitemap řízená stavem brány.
+ *
+ * Dokud je pozvánková brána zapnutá, všechny adresy katalogu přesměrují robota
+ * na pre-landing, který je noindex. Posílat je v sitemapě by znamenalo nabízet
+ * vyhledávačům stovky adres, které nic nevrací. Proto se do spuštění vypisují
+ * jen stránky, které brána pouští (právní texty).
+ *
+ * Po otevření (DISABLE_INVITE_GATE=true a nové nasazení) se vypíše všechno:
+ * katalog, města a kraje, přehled cen a detaily. lastmod je skutečné datum
+ * změny dat, ne čas buildu.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.coworkings.cz';
+  const legal: MetadataRoute.Sitemap = ['/podminky', '/soukromi', '/cookies'].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: LEGAL_UPDATED,
+    changeFrequency: 'yearly',
+    priority: 0.2,
+  }));
 
-  // DB overridy: skrýt smazané/zavřené, URL stavět z customSlug.
-  // Při chybě DB fallback na statická data — sitemap nesmí spadnout.
-  const editsBySlug = new Map<
-    string,
-    { customSlug: string | null; data: Record<string, unknown> }
-  >();
-  try {
-    const edits = (await prisma.coworkingEdit.findMany({
-      select: { coworkingSlug: true, customSlug: true, data: true } as any,
-    })) as any[];
-    for (const e of edits) {
-      editsBySlug.set(e.coworkingSlug, {
-        customSlug: e.customSlug ?? null,
-        data: (e.data as Record<string, unknown>) ?? {},
-      });
-    }
-  } catch {
-    // edit tabulka nemusí existovat / DB nedostupná
-  }
+  if (!isPublicLaunch()) return legal;
 
-  const coworkingPages = coworkingsData.flatMap((cw) => {
-    const edit = editsBySlug.get(cw.slug);
-    const merged: Record<string, unknown> = edit ? { ...cw, ...edit.data } : { ...cw };
-    if (merged.deleted) return [];
-    if (merged.isActive === false) return [];
-    const publicSlug = edit?.customSlug ?? cw.slug;
-    return [
-      {
-        url: `${baseUrl}/coworking/${publicSlug}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-      },
-    ];
-  });
+  // loadCatalog už filtruje smazané a zavřené a zná veřejné slugy. Při
+  // výpadku DB jede ze statických dat, takže sitemap nespadne.
+  const entries = await loadCatalog();
+  const catalogUpdated = latestUpdate(entries);
+  const locations = getLocations(entries).filter((l) => l.hasPage);
 
   return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/coworkingy`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/udalosti`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
+    { url: SITE_URL, lastModified: catalogUpdated, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/coworkingy`, lastModified: catalogUpdated, changeFrequency: 'daily', priority: 0.9 },
+    ...locations.map((l) => ({
+      url: `${SITE_URL}/coworkingy/${l.slug}`,
+      lastModified: latestUpdate(entriesInLocation(entries, l)),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    { url: `${SITE_URL}/coworkingy/ceny`, lastModified: catalogUpdated, changeFrequency: 'weekly', priority: 0.7 },
+    ...entries.map((e) => ({
+      url: `${SITE_URL}/coworking/${e.publicSlug}`,
+      lastModified: e.updated,
+      changeFrequency: 'weekly' as const,
       priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/marketplace`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/ceniky`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/mapa`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    },
-    ...coworkingPages,
+    })),
+    { url: `${SITE_URL}/mapa`, lastModified: catalogUpdated, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE_URL}/pro-coworkingy`, lastModified: CATALOG_UPDATED, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/ceniky`, lastModified: CATALOG_UPDATED, changeFrequency: 'monthly', priority: 0.4 },
+    // Výpisy plněné uživateli. Obsah se dnes dotahuje až v prohlížeči, proto
+    // nízká priorita a žádný lastmod, který bychom neuměli doložit.
+    { url: `${SITE_URL}/udalosti`, changeFrequency: 'daily', priority: 0.4 },
+    { url: `${SITE_URL}/marketplace`, changeFrequency: 'daily', priority: 0.3 },
+    ...legal,
   ];
 }

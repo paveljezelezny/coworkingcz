@@ -1,6 +1,6 @@
 'use client';
 
-// ChromeGate — rozhodne, jestli stránka dostane nový Paper Diary chrome
+// ChromeGate - rozhodne, jestli stránka dostane nový Paper Diary chrome
 // (PDNav + PDFooter), nebo zůstane u původního Navbar + Footer.
 //
 // Po vlně 2/3 dostávají PD chrome VŠECHNY interní stránky včetně admin sekcí.
@@ -34,7 +34,7 @@ const PD_PREFIXES = [
   '/profil',
 ];
 
-// Admin sekce mají vlastní postranní navigaci a interaktivní obsah —
+// Admin sekce mají vlastní postranní navigaci a interaktivní obsah -
 // nepoužívají PDFooter (footer by zabíral screen real estate).
 const NO_FOOTER_PREFIXES = ['/admin', '/spravce', '/profil'];
 
@@ -58,7 +58,7 @@ function shouldHideFooter(pathname: string): boolean {
 export function ChromeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
 
-  // Pre-landing a podobné — žádný chrome, jen obsah.
+  // Pre-landing a podobné - žádný chrome, jen obsah.
   if (isStandalone(pathname)) {
     return <main className="flex-1">{children}</main>;
   }
@@ -76,7 +76,7 @@ export function ChromeGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Legacy chrome — fallback pro nové neznámé cesty.
+  // Legacy chrome - fallback pro nové neznámé cesty.
   return (
     <>
       <Navbar />

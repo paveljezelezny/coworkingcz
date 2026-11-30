@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-// DELETE /api/admin/migrate?action=delete-events — super_admin only
+// DELETE /api/admin/migrate?action=delete-events - super_admin only
 export async function DELETE(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if ((session?.user as any)?.role !== 'super_admin') {

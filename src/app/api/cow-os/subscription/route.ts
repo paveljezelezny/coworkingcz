@@ -6,6 +6,16 @@ import { randomUUID } from 'crypto';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * COW.OS se při spuštění webu veřejně neotevírá - jede jen jako teaser "připravujeme"
+ * (rozhodnutí vlastníka 2026-09-04). Dokud není COW_OS_ENABLED=true, nikdo si
+ * předplatné sám neaktivuje. Kód zůstává, po rozhodnutí se jen přehodí ENV.
+ * Super admin má výjimku, aby šlo COW.OS testovat ještě před spuštěním.
+ */
+function cowOsPublicEnabled(): boolean {
+  return process.env.COW_OS_ENABLED === 'true';
+}
+
 export async function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get('slug');
   const auth = await verifyCowOsOwner(slug);
@@ -42,12 +52,24 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Teaser režim: aktivace předplatného je zavřená, dokud COW.OS oficiálně nespustíme.
+  // `detail` posíláme proto, že správcovská stránka zobrazuje právě jeho.
+  if (!cowOsPublicEnabled() && auth.role !== 'super_admin') {
+    return NextResponse.json(
+      {
+        error: 'COW.OS zatím připravujeme - aktivace bude možná až po spuštění.',
+        detail: 'zatím připravujeme, aktivace bude možná až po spuštění',
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     // Auto-create all COW.OS tables if they don't exist yet
     await ensureCowOsTables();
   } catch (err) {
     console.error('ensureCowOsTables failed:', err);
-    // Continue anyway — tables might already exist from manual migration
+    // Continue anyway - tables might already exist from manual migration
   }
 
   try {

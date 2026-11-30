@@ -10,7 +10,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
-// Next.js App Router — musí být raw body (ne JSON parse)
+// Next.js App Router - musí být raw body (ne JSON parse)
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
@@ -30,14 +30,14 @@ export async function POST(req: NextRequest) {
   try {
     switch (event.type) {
 
-      // ── Checkout dokončen — aktivuj trial / členství ───────────────────────
+      // ── Checkout dokončen - aktivuj trial / členství ───────────────────────
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
         await handleCheckoutCompleted(session);
         break;
       }
 
-      // ── Trial končí — informace, membership zůstane trial po dobu trialu ──
+      // ── Trial končí - informace, membership zůstane trial po dobu trialu ──
       case 'customer.subscription.trial_will_end': {
         const sub = event.data.object as Stripe.Subscription;
         console.log(`[stripe/webhook] Trial will end for subscription ${sub.id}`);
@@ -205,7 +205,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     },
   });
 
-  // Uložíme Stripe ID — silently fail pokud sloupce ještě neexistují
+  // Uložíme Stripe ID - silently fail pokud sloupce ještě neexistují
   await upsertStripeIds(user.id, {
     customerId:     session.customer ? String(session.customer) : undefined,
     subscriptionId: session.subscription ? String(session.subscription) : undefined,
@@ -217,28 +217,33 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
 async function handleInvoicePaid(invoice: Stripe.Invoice) {
   // POZOR: invoice.period_end ukazuje na konec PŘEDCHOZÍHO období (viz doc v SDK)
-  // — konec nově předplaceného období je v period.end první line item
+  // - konec nově předplaceného období je v period.end první line item
   const customerId  = String(invoice.customer);
   const periodEndTs = invoice.lines.data[0]?.period?.end;
   if (!periodEndTs) {
-    console.error(`[stripe/webhook] Invoice ${invoice.id} has no line item period end — skipping renewal`);
+    console.error(`[stripe/webhook] Invoice ${invoice.id} has no line item period end - skipping renewal`);
     return;
   }
   const periodEnd = new Date(periodEndTs * 1000);
 
   // Interval z předplatného (invoice line items už price/recurring nenesou)
   let interval = 'month';
+  // Plán bereme z metadat předplatného (zapisuje je checkout). Dřív se četl
+  // z membershipTier v DB, kam se ukládá už zkrácený tier ("small", "trial"),
+  // takže se měsíční plán pro coworking při první obnově přepsal na "monthly".
+  let subPlan: string | null = null;
   const subRef = invoice.parent?.subscription_details?.subscription;
   const subId  = typeof subRef === 'string' ? subRef : subRef?.id;
   if (subId) {
     try {
       const sub = await stripe.subscriptions.retrieve(subId);
       interval = sub.items.data[0]?.price?.recurring?.interval ?? 'month';
+      subPlan = sub.metadata?.plan || null;
     } catch {}
   }
 
   try {
-    // Najdeme uživatele přes stripeCustomerId (raw SQL — sloupec nemusí existovat)
+    // Najdeme uživatele přes stripeCustomerId (raw SQL - sloupec nemusí existovat)
     const rows = await prisma.$queryRawUnsafe<{ userId: string; plan: string }[]>(
       `SELECT "userId", "membershipTier" AS plan FROM "CoworkerProfile" WHERE "stripeCustomerId" = $1 LIMIT 1`,
       customerId
@@ -253,26 +258,38 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
       const user = await prisma.user.findUnique({ where: { email } });
       if (!user) return;
 
-      const plan = 'coworker_monthly'; // default fallback
+      const plan = subPlan ?? 'coworker_monthly';
       const tier = tierFromPlan(plan, interval);
-      await prisma.coworkerProfile.update({
+      // upsert: uživatel bez profilu (registrace ho nezakládá) by jinak na
+      // update spadl a zaplacená obnova by se nikam nezapsala.
+      await prisma.coworkerProfile.upsert({
         where: { userId: user.id },
-        data: { membershipTier: tier, membershipEnd: periodEnd },
+        create: { userId: user.id, membershipTier: tier, membershipStart: new Date(), membershipEnd: periodEnd, isPublic: false },
+        update: { membershipTier: tier, membershipEnd: periodEnd },
       });
       await upsertStripeIds(user.id, { customerId, interval });
       console.log(`[stripe/webhook] ✅ Renewed (by email) for ${email} until ${periodEnd.toISOString()}`);
       return;
     }
 
-    const { userId, plan } = rows[0];
-    const tier = tierFromPlan(plan, interval);
+    const { userId, plan: storedTier } = rows[0];
+    // Bez metadat (starší předplatné) zachováme tier, který v DB je, pokud to
+    // je plán pro coworking. tierFromPlan čeká klíč s prefixem coworking_.
+    const tier = subPlan
+      ? tierFromPlan(subPlan, interval)
+      : ['small', 'medium', 'large'].includes(storedTier) && interval !== 'year'
+        ? storedTier
+        : tierFromPlan(storedTier ?? '', interval);
     await prisma.coworkerProfile.update({
       where: { userId },
       data: { membershipTier: tier, membershipEnd: periodEnd },
     });
     console.log(`[stripe/webhook] ✅ Renewed subscription for userId ${userId} until ${periodEnd.toISOString()}`);
   } catch (err) {
+    // Zaplacená obnova, která se nezapsala, nesmí skončit jen v logu: chybu
+    // pouštíme dál, webhook vrátí 500 a Stripe událost pošle znovu.
     console.error('[stripe/webhook] Renewal error:', err);
+    throw err;
   }
 }
 
@@ -300,7 +317,7 @@ async function handleSubscriptionUpdated(sub: Stripe.Subscription) {
       where: { userId },
       data: { membershipTier: tier, membershipEnd: periodEnd },
     });
-    console.log(`[stripe/webhook] ✅ Updated subscription for userId ${userId} — tier ${tier}`);
+    console.log(`[stripe/webhook] ✅ Updated subscription for userId ${userId} - tier ${tier}`);
   } catch (err) {
     console.error('[stripe/webhook] Update error:', err);
   }
@@ -352,6 +369,6 @@ async function upsertStripeIds(userId: string, opts: {
       userId
     );
   } catch {
-    // Columns may not exist yet — silently ignore
+    // Columns may not exist yet - silently ignore
   }
 }

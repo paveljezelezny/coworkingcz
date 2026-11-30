@@ -16,10 +16,10 @@ import { prisma } from '@/lib/prisma';
  * }
  *
  * **Source of truth pro vlastnictví = `CoworkingClaim` se status='approved'.**
- * `CoworkingEdit` je data-override tabulka — když super_admin upravuje libovolný
+ * `CoworkingEdit` je data-override tabulka - když super_admin upravuje libovolný
  * coworking, vznikne tam řádek s jeho userId. Dřív se to bralo jako ownership,
  * což znamenalo „Spravuješ" badge na všech coworkingech pro super_admina.
- * Edit záměrně ignorujeme — vlastnictví dělá pouze schválený claim.
+ * Edit záměrně ignorujeme - vlastnictví dělá pouze schválený claim.
  *
  * Used by /spravce/coworkingy and /coworkingy (status badges).
  */

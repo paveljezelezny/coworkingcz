@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { validateListingInput } from '@/lib/validation';
 
 type SessionUser = { id?: string; role?: string } & Record<string, unknown>;
 
@@ -21,7 +22,7 @@ async function ownerCheck(id: string, session: { user?: SessionUser } | null) {
 }
 
 // ---------------------------------------------------------------------------
-// GET — single listing (for pre-filling edit form)
+// GET - single listing (for pre-filling edit form)
 // ---------------------------------------------------------------------------
 
 export async function GET(
@@ -33,14 +34,37 @@ export async function GET(
   });
   if (!listing) return NextResponse.json({ error: 'Nenalezeno' }, { status: 404 });
 
+  // Stažený inzerát patří jen majiteli (a super adminovi). Veřejný výpis
+  // vrací jen isActive = true, tady by se jinak přes přímý odkaz daly číst
+  // kontakty na nabídky, které majitel schválně vypnul. Místo 401/403
+  // vracíme 404, ať se nedá uhodnout, že inzerát existuje.
+  if (!listing.isActive) {
+    const session = await getServerSession(authOptions);
+    const check = await ownerCheck(params.id, session);
+    if ('error' in check) {
+      return NextResponse.json({ error: 'Nenalezeno' }, { status: 404 });
+    }
+  }
+
+  // userId ven neposíláme - veřejný výpis ho taky nevrací
+  const { userId: _ownerId, ...publicFields } = listing;
+
+  // Kontakt inzerenta je osobní údaj. Veřejný výpis ho anonymům nevrací, ale
+  // rozdává jim id inzerátů, takže bez téhle podmínky si robot kontakty
+  // vytahal jeden po druhém přes detail. Stejné pravidlo jako ve výpisu.
+  const viewer = listing.isActive ? await getServerSession(authOptions) : null;
+  const canSeeContacts = !listing.isActive || !!viewer?.user?.id;
+
   return NextResponse.json({
-    ...listing,
+    ...publicFields,
+    contactEmail: canSeeContacts ? listing.contactEmail : null,
+    contactPhone: canSeeContacts ? listing.contactPhone : null,
     tags: (() => { try { return JSON.parse(listing.tags ?? '{}'); } catch { return {}; } })(),
   });
 }
 
 // ---------------------------------------------------------------------------
-// PATCH — full listing update (owner only)
+// PATCH - full listing update (owner only)
 // ---------------------------------------------------------------------------
 
 export async function PATCH(
@@ -54,6 +78,9 @@ export async function PATCH(
   }
 
   const body = await req.json();
+
+  const invalid = validateListingInput(body);
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
   // Build tags JSON the same way the create endpoint does
   let tagsJson: string | undefined;
@@ -85,7 +112,7 @@ export async function PATCH(
       ...(body.price !== undefined ? { price: body.price ? parseFloat(body.price) : null } : {}),
       ...(body.priceType !== undefined ? { priceType: body.priceType || null } : {}),
       ...(body.location !== undefined ? { location: body.location?.trim() || null } : {}),
-      ...(body.contactEmail !== undefined ? { contactEmail: body.contactEmail.trim() } : {}),
+      ...(body.contactEmail !== undefined ? { contactEmail: String(body.contactEmail).trim() } : {}),
       ...(body.contactPhone !== undefined ? { contactPhone: body.contactPhone?.trim() || null } : {}),
       ...(tagsJson !== undefined ? { tags: tagsJson } : {}),
     },
@@ -101,7 +128,7 @@ export async function PATCH(
 }
 
 // ---------------------------------------------------------------------------
-// DELETE — remove listing (owner only)
+// DELETE - remove listing (owner only)
 // ---------------------------------------------------------------------------
 
 export async function DELETE(

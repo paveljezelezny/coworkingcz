@@ -1,9 +1,12 @@
 'use client';
 
 // Karta "Změna hesla" pro profil. Otevírá inline formulář s current + new + new2.
-// Volá POST /api/profile/change-password. Při úspěchu vyresetuje formulář a hodí toast.
+// Volá POST /api/profile/change-password. Při úspěchu uživatele odhlásí: JWT nese
+// otisk starého hesla (viz lib/auth.ts), takže by stará session stejně při příštím
+// requestu padla a vyhodila ho na přihlášení bez vysvětlení.
 
-import { useState, FormEvent } from 'react';
+import { useState, useRef, useEffect, FormEvent } from 'react';
+import { signOut } from 'next-auth/react';
 import { KeyRound, Eye, EyeOff } from 'lucide-react';
 
 export default function ChangePasswordCard() {
@@ -13,6 +16,12 @@ export default function ChangePasswordCard() {
   const [next2, setNext2] = useState('');
   const [show, setShow] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  // Odpočet na odhlášení se musí zrušit při odchodu ze stránky, jinak by
+  // uživatele vytrhl na /prihlaseni i poté, co mezitím odklikl jinam.
+  const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (logoutTimer.current) clearTimeout(logoutTimer.current);
+  }, []);
   const [msg, setMsg] = useState<string | null>(null);
 
   function reset() {
@@ -37,9 +46,19 @@ export default function ChangePasswordCard() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setStatus('error'); setMsg(data?.error ?? 'Nepodařilo se uložit nové heslo.'); return; }
       setStatus('done');
-      setMsg('Heslo bylo změněno. Potvrzovací email letí na cestě.');
+      setMsg('Heslo bylo změněno. Potvrzovací email letí na cestě, teď tě odhlásíme - přihlas se novým heslem.');
       setCurrent(''); setNext(''); setNext2('');
-      setTimeout(() => { setOpen(false); reset(); }, 2200);
+      // Odhlášení uděláme sami a na /prihlaseni hlášku zopakujeme, ať uživatel ví,
+      // proč musí znovu zadat heslo.
+      // Krátká pauza, ať si uživatel stihne přečíst hlášku. Když odhlášení
+      // selže (výpadek sítě), nesmí karta zůstat natrvalo zamčená v "Odhlašuji",
+      // proto se vrací do použitelného stavu s cestou ven.
+      logoutTimer.current = setTimeout(() => {
+        signOut({ callbackUrl: '/prihlaseni?password-changed=1' }).catch(() => {
+          setStatus('error');
+          setMsg('Heslo je změněné, ale odhlášení se nepovedlo. Odhlas se prosím ručně a přihlas novým heslem.');
+        });
+      }, 1500);
     } catch {
       setStatus('error');
       setMsg('Síťová chyba. Zkus to znovu.');
@@ -123,15 +142,16 @@ export default function ChangePasswordCard() {
           <div className="flex gap-2 pt-1">
             <button
               type="submit"
-              disabled={status === 'sending'}
+              disabled={status === 'sending' || status === 'done'}
               className="flex-1 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
             >
-              {status === 'sending' ? 'Ukládám…' : 'Uložit'}
+              {status === 'sending' ? 'Ukládám…' : status === 'done' ? 'Odhlašuji…' : 'Uložit'}
             </button>
             <button
               type="button"
               onClick={() => { setOpen(false); reset(); }}
-              className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              disabled={status === 'sending' || status === 'done'}
+              className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
             >
               Zrušit
             </button>

@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   }
   if (!user.password) {
     return NextResponse.json(
-      { error: 'Tvůj účet je propojený přes Google login. Heslo nemůžeš změnit tady — udělej to v Google účtu.' },
+      { error: 'Tvůj účet je propojený přes Google login. Heslo nemůžeš změnit tady - udělej to v Google účtu.' },
       { status: 400 },
     );
   }

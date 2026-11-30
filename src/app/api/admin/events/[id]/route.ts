@@ -12,7 +12,7 @@ async function requireSuperAdmin() {
   return true;
 }
 
-// PATCH — update event
+// PATCH - update event
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -39,7 +39,7 @@ export async function PATCH(
   return NextResponse.json({ success: true, event: updated });
 }
 
-// DELETE — remove event
+// DELETE - remove event
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: { id: string } }

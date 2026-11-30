@@ -15,8 +15,13 @@ const TONE_BY_CITY: Record<string, 'amber' | 'moss' | 'coral' | 'accent' | 'ink'
   Praha: 'accent', Brno: 'moss', Ostrava: 'coral', Plzeň: 'amber',
 };
 
+// /api/coworkings přidává ke každému záznamu publicSlug (customSlug vlastníka,
+// jinak původní slug). Odkazy na detail se staví z něj, jinak každý klik projde
+// 301 přesměrováním a nesouhlasí se sitemapou ani s kanonickou URL.
+type MapCoworking = CoworkingSpace & { publicSlug?: string };
+
 export default function MapaPage() {
-  const [coworkings, setCoworkings] = useState<CoworkingSpace[]>([]);
+  const [coworkings, setCoworkings] = useState<MapCoworking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -56,7 +61,7 @@ export default function MapaPage() {
         id: cw.id, name: cw.name, city: cw.city,
         address: cw.address ?? '',
         lat: coords.lat, lng: coords.lng,
-        slug: cw.slug,
+        slug: cw.publicSlug || cw.slug,
         prices: cw.prices, capacity: cw.capacity,
         isVerified: cw.isVerified,
         photoUrl: cw.photos?.[0]?.url,
@@ -193,7 +198,7 @@ export default function MapaPage() {
                       )}
                     </div>
                     <Link
-                      href={`/coworking/${cw.slug}`}
+                      href={`/coworking/${cw.publicSlug || cw.slug}`}
                       onClick={(e) => e.stopPropagation()}
                       style={{ display: 'inline-block', padding: '6px 14px', background: PD.ink, color: PD.paperWhite, fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
                     >

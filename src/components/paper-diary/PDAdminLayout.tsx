@@ -1,6 +1,6 @@
 'use client';
 
-// PDAdminLayout — sdílený 2-sloupcový layout pro admin/spravce/profil sekce.
+// PDAdminLayout - sdílený 2-sloupcový layout pro admin/spravce/profil sekce.
 // Postranní sub-nav vlevo (collapsible na mobile), hlavní obsah vpravo.
 // Vrchní PDNav z ChromeGate zůstává nahoře.
 
@@ -111,7 +111,7 @@ export function PDAdminLayout({
         </div>
       </div>
 
-      {/* Body — sidebar + content */}
+      {/* Body - sidebar + content */}
       <div className="grid grid-cols-1 md:grid-cols-[260px_1fr]" style={{ minHeight: 600 }}>
         {/* Sidebar (desktop always visible, mobile via overlay) */}
         <aside
@@ -125,7 +125,7 @@ export function PDAdminLayout({
           <div style={{ position: 'sticky', top: 80 }}>
             {sidebarExtra && <div style={{ marginBottom: 14 }}>{sidebarExtra}</div>}
             <div style={{ fontFamily: PD_FONT_MONO, fontSize: 10, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', padding: '0 14px 8px' }}>
-              — Sekce
+              - Sekce
             </div>
             {sidebar}
           </div>
@@ -154,7 +154,7 @@ export function PDAdminLayout({
             >
               {sidebarExtra && <div style={{ marginBottom: 14 }}>{sidebarExtra}</div>}
               <div style={{ fontFamily: PD_FONT_MONO, fontSize: 10, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', padding: '0 14px 8px' }}>
-                — Sekce
+                - Sekce
               </div>
               {sidebar}
             </aside>
@@ -170,7 +170,7 @@ export function PDAdminLayout({
   );
 }
 
-// ─ PDAdminCard — vizuální karta pro admin obsah ───────────
+// ─ PDAdminCard - vizuální karta pro admin obsah ───────────
 export function PDAdminCard({
   title,
   hint,
@@ -202,7 +202,7 @@ export function PDAdminCard({
   );
 }
 
-// ─ PDStatCard — KPI tile ───────────────────────────────────
+// ─ PDStatCard - KPI tile ───────────────────────────────────
 export function PDStatCard({
   label,
   value,

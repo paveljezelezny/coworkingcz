@@ -151,11 +151,13 @@ model CoworkingClaim {
   coworkingSlug String
   coworkingName String
   // status:
-  //   pending           — čeká na schválení super_adminem
-  //   approved          — schváleno, vytvořil se CoworkingEdit
-  //   rejected          — zamítnuto
-  //   transfer_pending  — coworking už spravuje jiný user, čeká se na schválení převodu
-  status        String   @default("approved")
+  //   pending           - čeká na schválení super_adminem
+  //   approved          - schváleno, vytvořil se CoworkingEdit
+  //   rejected          - zamítnuto
+  //   transfer_pending  - coworking už spravuje jiný user, čeká se na schválení převodu
+  // Default je pending zamerne: schvaleni vlastnictvi musi byt vedome rozhodnuti,
+  // ne to, co se stane, kdyz nekdo zapomene status nastavit.
+  status        String   @default("pending")
   businessEmail String?
   message       String?  @db.Text
   createdAt     DateTime @default(now())
@@ -326,7 +328,7 @@ model MarketplaceListing {
 }
 
 // ==========================================
-// COW.OS — Coworking Operating System
+// COW.OS - Coworking Operating System
 // ==========================================
 
 /// Coworking's subscription to the COW.OS module itself
@@ -461,7 +463,7 @@ model CowOsInvoice {
   @@index([invoiceNumber])
 }
 
-/// Bookable resources (meeting rooms, booths) — UI built later
+/// Bookable resources (meeting rooms, booths) - UI built later
 model CowOsResource {
   id            String   @id @default(cuid())
   coworkingSlug String
@@ -479,7 +481,7 @@ model CowOsResource {
   @@index([coworkingSlug, isActive])
 }
 
-/// Resource bookings with quota tracking — UI built later
+/// Resource bookings with quota tracking - UI built later
 model CowOsResourceBooking {
   id              String    @id @default(cuid())
   coworkingSlug   String

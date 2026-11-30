@@ -1,62 +1,73 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { FONT_VARIABLES } from './fonts';
 import SessionProvider from '@/components/SessionProvider';
 import { ChromeGate } from '@/components/paper-diary/ChromeGate';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { OPERATOR } from '@/lib/operator';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.coworkings.cz';
-
+// Výchozí metadata. Záměrně bez canonical: kanonická adresa se nedědí bezpečně
+// (stránka bez vlastní by se hlásila jako homepage), takže si ji každá veřejná
+// stránka nastavuje sama. Náhled pro sdílení je app/opengraph-image.tsx.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'COWORKINGS.cz - Najdi svůj coworking v České republice',
+  title: `${SITE_NAME} - katalog coworkingů v České republice`,
   description:
-    'Najděte ideální coworking prostor v České republice. Vyber si z 90+ coworkingů v 15+ městech. Rezervuj den, hodinu nebo měsíc.',
-  keywords: 'coworking, Česko, Praha, Brno, kancelář, pracovna, startup, freelancer',
-  authors: [{ name: 'COWORKINGS.cz' }],
-  creator: 'COWORKINGS.cz',
-  publisher: 'COWORKINGS.cz',
-  robots: 'index, follow',
-  alternates: {
-    canonical: '/',
+    'Katalog coworkingových prostor v České republice: adresy, vybavení, kontakty a ceníky. Praha, Brno, Ostrava, Olomouc, Plzeň a další města.',
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: OPERATOR.name,
+  robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  // Ověření vlastnictví pro Search Console a Bing Webmaster Tools. Kódy nejsou
+  // tajné; nastavují se ve Vercelu a bez nich se značky prostě nevypíšou.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
   },
   openGraph: {
     type: 'website',
     locale: 'cs_CZ',
     url: SITE_URL,
-    siteName: 'COWORKINGS.cz',
-    title: 'COWORKINGS.cz - Najdi svůj coworking',
-    description: 'Najdi ideální coworking prostor v České republice',
-    images: [
-      {
-        url: 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200',
-        width: 1200,
-        height: 630,
-        alt: 'COWORKINGS.cz',
-      },
-    ],
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} - katalog coworkingů v České republice`,
+    description: 'Coworkingy v Česku na jednom místě: adresy, vybavení, kontakty a ceníky.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'COWORKINGS.cz',
-    description: 'Najdi ideální coworking prostor v České republice',
   },
 };
 
-// JSON-LD strukturovaná data – Organization + WebSite se SearchAction
+// JSON-LD strukturovaná data - Organization + WebSite se SearchAction
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'Organization',
       '@id': `${SITE_URL}#organization`,
-      name: 'COWORKINGS.cz',
+      name: SITE_NAME,
       url: SITE_URL,
       logo: `${SITE_URL}/logo-kings.png`,
-      sameAs: [],
+      description: 'Katalog coworkingových prostor v České republice.',
+      // Provozovatel podle obchodního rejstříku, viz src/lib/operator.ts.
+      parentOrganization: {
+        '@type': 'Organization',
+        name: OPERATOR.name,
+        taxID: OPERATOR.dic,
+        identifier: OPERATOR.ico,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: OPERATOR.street,
+          addressLocality: 'Praha',
+          postalCode: '130 00',
+          addressCountry: 'CZ',
+        },
+      },
       contactPoint: {
         '@type': 'ContactPoint',
-        email: 'info@coworkings.cz',
+        email: OPERATOR.email,
         contactType: 'customer support',
         areaServed: 'CZ',
         availableLanguage: ['Czech'],
@@ -66,7 +77,7 @@ const jsonLd = {
       '@type': 'WebSite',
       '@id': `${SITE_URL}#website`,
       url: SITE_URL,
-      name: 'COWORKINGS.cz',
+      name: SITE_NAME,
       inLanguage: 'cs-CZ',
       publisher: { '@id': `${SITE_URL}#organization` },
       potentialAction: {
@@ -78,24 +89,47 @@ const jsonLd = {
   ],
 };
 
+const CONSENT_INIT = `
+(function () {
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+
+  var CONSENT_VERSION = 2; // drz v syncu s CONFIG.version v public/cookie-banner.js
+
+  var stored = null;
+  try {
+    var m = document.cookie.match(/(?:^|; )cc_consent=([^;]*)/);
+    if (m) stored = JSON.parse(decodeURIComponent(m[1]));
+    if (stored && stored.v !== CONSENT_VERSION) stored = null; // zmena verze => znovu se ptat
+  } catch (e) { stored = null; }
+  var cat = (stored && stored.cat) || {};
+
+  function s(granted) { return granted ? 'granted' : 'denied'; }
+
+  gtag('consent', 'default', {
+    analytics_storage:       s(cat.analytics),
+    functionality_storage:   s(cat.preferences),
+    personalization_storage: s(cat.preferences),
+    security_storage:        'granted',
+    wait_for_update: 500
+  });
+})();
+`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="cs">
+    <html lang="cs" className={FONT_VARIABLES}>
       <head>
         <meta charSet="utf-8" />
+        {/* Consent init musi byt prvni script v head: nastavuje vychozi stav
+            souhlasu synchronne z cookie, drive nez se cokoli treti strany nacte. */}
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_INIT }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
-        {/* Paper Diary fonty — preconnect + preload pro rychlejší render na mobilu */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Quicksand:wght@700&family=Inter:wght@300;400;500;600;700;800&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
-        />
+        <link rel="stylesheet" href="/cookie-banner.css" />
         <script
           type="application/ld+json"
           // JSON-LD pro vyhledávače
@@ -108,6 +142,7 @@ export default function RootLayout({
         </SessionProvider>
         <Analytics />
         <SpeedInsights />
+        <script src="/cookie-banner.js" defer />
       </body>
     </html>
   );

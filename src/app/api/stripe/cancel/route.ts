@@ -28,7 +28,7 @@ export async function POST() {
       );
       subscriptionId = rows[0]?.subId ?? null;
     } catch {
-      // Sloupec neexistuje — fallback
+      // Sloupec neexistuje - fallback
     }
 
     // Fallback: hledáme přes Stripe customers
@@ -50,7 +50,7 @@ export async function POST() {
       return NextResponse.json({ error: 'Aktivní předplatné nenalezeno' }, { status: 404 });
     }
 
-    // Zrušíme NA KONCI AKTUÁLNÍHO OBDOBÍ — ne okamžitě
+    // Zrušíme NA KONCI AKTUÁLNÍHO OBDOBÍ - ne okamžitě
     // Uživatel dočerpá co zaplatil (nebo trial doběhne)
     const cancelled = await stripe.subscriptions.update(subscriptionId, {
       cancel_at_period_end: true,

@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { coworkingsData } from '@/lib/data/coworkings';
 import { prisma } from '@/lib/prisma';
 
-// Always fetch live data — never serve a cached build-time snapshot
+// Always fetch live data - never serve a cached build-time snapshot
 export const dynamic = 'force-dynamic';
 
 interface CoworkingWithOverride {
@@ -14,7 +14,7 @@ interface CoworkingWithOverride {
 
 /**
  * GET /api/admin/coworkings
- * Returns all coworkings with DB overrides merged — vyžaduje super_admin session.
+ * Returns all coworkings with DB overrides merged - vyžaduje super_admin session.
  * Veřejný katalog používá /api/coworkings (filtruje isActive a ořezává base64 fotky).
  */
 export async function GET(request: NextRequest) {

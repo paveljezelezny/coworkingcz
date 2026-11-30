@@ -87,7 +87,7 @@ export default function CowOsMembershipsPage() {
         setInvoices(d.invoices ?? []);
       })
       .catch(() => {
-        // API not ready or no data — just show empty state, not an error
+        // API not ready or no data - just show empty state, not an error
         setInvoices([]);
       })
       .finally(() => setLoading(false));
@@ -136,7 +136,7 @@ export default function CowOsMembershipsPage() {
               Váš coworking zatím COW.OS nepoužívá
             </h2>
             <p className="text-gray-600 mb-6">
-              Až váš coworking nasadí COW.OS, uvidíte tu přehled svého členství, faktury a platební QR kódy — všechno na jednom místě.
+              Až váš coworking nasadí COW.OS, uvidíte tu přehled svého členství, faktury a platební QR kódy - všechno na jednom místě.
             </p>
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-left">
               <p className="text-amber-900 font-medium mb-1">
@@ -147,7 +147,7 @@ export default function CowOsMembershipsPage() {
                 <a href="mailto:info@coworkings.cz" className="font-semibold underline hover:text-amber-900">
                   info@coworkings.cz
                 </a>{' '}
-                název vašeho coworkingu a my se postaráme o zbytek. Nebo rovnou pošlete tip svému provozovateli — ať se podívá na{' '}
+                název vašeho coworkingu a my se postaráme o zbytek. Nebo rovnou pošlete tip svému provozovateli - ať se podívá na{' '}
                 <a href="/cow-os" className="font-semibold underline hover:text-amber-900">
                   coworkings.cz/cow-os
                 </a>.

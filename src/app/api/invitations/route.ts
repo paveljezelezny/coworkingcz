@@ -1,11 +1,12 @@
 // POST /api/invitations
-// Veřejný endpoint pro pre-landing stránku — uloží email do tabulky Invitation.
-// — duplicitní email vrací 200 (idempotentní, neprozrazujeme nic útočníkovi).
-// — captures UTM, referrer, IP hash a user-agent pro super-admin analytiku.
+// Veřejný endpoint pro pre-landing stránku - uloží email do tabulky Invitation.
+// - duplicitní email vrací 200 (idempotentní, neprozrazujeme nic útočníkovi).
+// - captures UTM, referrer, IP hash a user-agent pro super-admin analytiku.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { hashIp, getRequestIp, isValidEmail } from '@/lib/invite';
+import { getRequestIp, isValidEmail } from '@/lib/invite';
+import { hashIp } from '@/lib/invite-server';
 import { sendInviteConfirmationEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
@@ -41,12 +42,12 @@ export async function POST(req: NextRequest) {
   const userAgent = (req.headers.get('user-agent') ?? '').slice(0, 500) || null;
   const ipHash = hashIp(getRequestIp(req));
 
-  // Prisma klient po migraci ještě nemusí mít vygenerované typy v sandboxu —
+  // Prisma klient po migraci ještě nemusí mít vygenerované typy v sandboxu -
   // proto cast na any. Na Vercel/lokál Prisma sám generuje při buildu.
   const db = prisma as any;
 
   // Rate limit: max 5 submitů z jedné IP za 60 minut. Bez ipHash (chybí header,
-  // např. lokálně) check přeskakujeme — nechceme sčítat všechny NULL řádky dohromady.
+  // např. lokálně) check přeskakujeme - nechceme sčítat všechny NULL řádky dohromady.
   if (ipHash) {
     try {
       const recentCount = await db.invitation.count({
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
 
   let isNewLead = false;
   try {
-    // Zjistíme, zda email už není v DB — jen novým leadům posíláme potvrzení,
+    // Zjistíme, zda email už není v DB - jen novým leadům posíláme potvrzení,
     // aby duplicitním submitem nešlo spamovat inbox.
     const existing = await db.invitation.findUnique({ where: { email }, select: { id: true } });
     isNewLead = !existing;
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
         userAgent,
       },
       // Pokud email už existuje, aktualizujeme jen "soft" pole.
-      // Status záměrně NEpřepisujeme — pokud už `sent`, zůstane `sent`.
+      // Status záměrně NEpřepisujeme - pokud už `sent`, zůstane `sent`.
       update: {
         source:    source ?? undefined,
         userAgent: userAgent ?? undefined,
@@ -97,10 +98,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Nepodařilo se uložit, zkus to za chvíli.' }, { status: 500 });
   }
 
-  // Potvrzovací mail jen pro nové leady. Selhání mailu NESMÍ shodit API —
+  // Potvrzovací mail jen pro nové leady. Selhání mailu NESMÍ shodit API -
   // záznam je v DB, případnou pozvánku pošleš ručně z /admin/pozvanky.
   if (isNewLead) {
-    // await, ne fire-and-forget — Vercel serverless funkce se ukončí hned po response,
+    // await, ne fire-and-forget - Vercel serverless funkce se ukončí hned po response,
     // takže visící promise by se nedokončila. sendInviteConfirmationEmail nikdy nehází.
     await sendInviteConfirmationEmail({
       to: email,

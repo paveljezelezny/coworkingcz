@@ -74,7 +74,7 @@ export function generateSpayd(params: SpaydParams): string {
     parts.push(`DT:${y}${m}${d}`);
   }
 
-  // Recipient name (max 35 chars, strip * — SPAYD field delimiter)
+  // Recipient name (max 35 chars, strip * - SPAYD field delimiter)
   if (params.recipientName) {
     parts.push(`RN:${params.recipientName.replace(/[*]/g, '').substring(0, 35)}`);
   }

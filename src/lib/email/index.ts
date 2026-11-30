@@ -1,5 +1,5 @@
 /**
- * COW.OS email service — single entry point.
+ * COW.OS email service - single entry point.
  *
  * Usage:
  *   import { sendInvoiceIssuedEmail } from '@/lib/email';
@@ -7,7 +7,7 @@
  *
  * Default provider = 'console' (logs only). Set EMAIL_PROVIDER=resend + RESEND_API_KEY to send for real.
  *
- * All helpers return a Promise<EmailSendResult> and never throw — the worst case is a logged warning.
+ * All helpers return a Promise<EmailSendResult> and never throw - the worst case is a logged warning.
  */
 
 import { sendEmail, type EmailSendResult } from './provider';
@@ -22,10 +22,29 @@ interface SendArgs<P> {
   props: P;
 }
 
+/**
+ * Neodeslaný e-mail je tichá ztráta: uživatel nic nedostane a nikde po tom
+ * nezůstane stopa, protože sendEmail nikdy nehází. Proto vedle logu posíláme
+ * i záznam do Sentry, aby se tichý výpadek Resendu dal zachytit z monitoringu.
+ * Import je dynamický a chyba v něm se polyká: posílání mailů nesmí spadnout
+ * kvůli monitoringu.
+ */
 function logIfFailed(result: EmailSendResult, tag: string) {
   if (!result.success) {
     // eslint-disable-next-line no-console
     console.warn(`[email:${tag}] send failed:`, result.error || 'unknown', '(provider:', result.provider + ')');
+
+    if (process.env.SENTRY_DSN) {
+      import('@sentry/nextjs')
+        .then((Sentry) => {
+          Sentry.captureMessage(`E-mail se nepodařilo odeslat: ${tag}`, {
+            level: 'error',
+            tags: { area: 'email', emailTag: tag, provider: result.provider },
+            extra: { error: result.error ?? 'unknown' },
+          });
+        })
+        .catch(() => { /* monitoring nesmí shodit odesílání */ });
+    }
   }
   return result;
 }
@@ -60,7 +79,7 @@ export async function sendTransferInviteEmail(args: SendArgs<Parameters<typeof t
   return logIfFailed(res, 'transfer-invite');
 }
 
-/** Výsledek schválení/zamítnutí claimu — posílá se žadateli z /api/admin/claims/[id]. */
+/** Výsledek schválení/zamítnutí claimu - posílá se žadateli z /api/admin/claims/[id]. */
 export async function sendClaimDecisionEmail(args: SendArgs<Parameters<typeof t.claimDecision>[0]>) {
   const { subject, html, text } = t.claimDecision(args.props);
   const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'claim-decision' });

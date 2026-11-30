@@ -1,3 +1,6 @@
+import type { Metadata } from 'next';
+import { SITE_NAME } from '@/lib/site';
+import { LOCATION_MIN_COUNT, slugifyLocation } from '@/lib/catalog';
 import {
   getFeaturedCoworkings,
   coworkingsData,
@@ -8,6 +11,26 @@ import { listingKindFromCategory, ageLabelFromDate } from '@/components/paper-di
 
 // ISR: cache homepage 60s (rychlejší TTFB, i tak téměř real-time).
 export const revalidate = 60;
+
+// Počty v popisu jsou ze statických dat katalogu (aktivní prostory), ne odhad.
+const ACTIVE = coworkingsData.filter((cw) => cw.isActive !== false);
+const HOME_DESCRIPTION =
+  `Katalog ${ACTIVE.length} coworkingů v ${new Set(ACTIVE.map((cw) => cw.city)).size} městech České republiky. ` +
+  'Adresy, vybavení, kontakty a ceníky na jednom místě: Praha, Brno, Ostrava, Olomouc, Plzeň a další.';
+
+export const metadata: Metadata = {
+  title: `Coworkingy v Česku: katalog coworkingových prostor | ${SITE_NAME}`,
+  description: HOME_DESCRIPTION,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'cs_CZ',
+    url: '/',
+    siteName: SITE_NAME,
+    title: 'Coworkingy v Česku: katalog coworkingových prostor',
+    description: HOME_DESCRIPTION,
+  },
+};
 
 interface HomeEvent {
   id: string;
@@ -39,7 +62,7 @@ interface CoworkingOverride {
 async function fetchCoworkingOverrides(): Promise<Map<string, CoworkingOverride>> {
   const map = new Map<string, CoworkingOverride>();
   try {
-    // Raw query jen na tři JSON klíče — netahat celé data JSONy (fotky apod.)
+    // Raw query jen na tři JSON klíče - netahat celé data JSONy (fotky apod.)
     // do paměti při každé ISR revalidaci.
     type Row = {
       coworkingSlug: string;
@@ -236,7 +259,14 @@ export default async function Home() {
     featured,
     events: pdEvents,
     listings: pdListings,
-    cities: cities.map((c) => ({ name: c.city, count: c.count })),
+    cities: cities.map((c) => ({
+      name: c.city,
+      count: c.count,
+      // Stejné pravidlo jako getLocations: vlastní stránku má město od tří prostor.
+      href: c.count >= LOCATION_MIN_COUNT
+        ? `/coworkingy/${slugifyLocation(c.city)}`
+        : `/coworkingy?city=${encodeURIComponent(c.city)}`,
+    })),
     stats: {
       coworkings: visibleCoworkings.length,
       cities: new Set(visibleCoworkings.map((cw) => cw.city)).size,

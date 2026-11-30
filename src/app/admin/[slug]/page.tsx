@@ -29,7 +29,7 @@ const MAX_PHOTO_SIZE = 10 * 1024 * 1024; // accept up to 10 MB input; canvas com
 
 /**
  * Compress an image file via Canvas to max 1400px on the longest side,
- * JPEG quality 0.82. Result is typically 80–250 KB regardless of input size.
+ * JPEG quality 0.82. Result is typically 80-250 KB regardless of input size.
  */
 function compressImage(file: File, maxPx = 1400, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -66,6 +66,7 @@ function compressImage(file: File, maxPx = 1400, quality = 0.82): Promise<string
 export default function EditCoworkingPage({ params }: EditPageProps) {
   const [coworking, setCoworking] = useState<CoworkingSpace | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -81,11 +82,26 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
     const fetchCoworking = async () => {
       try {
         const response = await fetch(`/api/admin/coworkings/${params.slug}`);
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
+        // Bez kontroly by se chybová odpověď (403 po vypršení session, 404)
+        // vyrenderovala jako záznam coworkingu
+        if (!response.ok) {
+          let message = `Načtení se nepodařilo (HTTP ${response.status}).`;
+          if (response.status === 403) {
+            message = 'Přístup odmítnut - přihlaste se znovu jako super admin.';
+          } else if (response.status === 404) {
+            message = 'Coworking nenalezen.';
+          } else if (typeof data?.error === 'string') {
+            message = `${data.error} (HTTP ${response.status})`;
+          }
+          setLoadError(message);
+          return;
+        }
         setCoworking(data);
         setFormData(data);
       } catch (error) {
         console.error('Failed to fetch coworking:', error);
+        setLoadError('Coworking se nepodařilo načíst, zkuste to prosím znovu.');
       } finally {
         setLoading(false);
       }
@@ -151,7 +167,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
       }
 
       try {
-        // Compress via Canvas → JPEG ~80–250 KB regardless of input size
+        // Compress via Canvas → JPEG ~80-250 KB regardless of input size
         const compressedUrl = await compressImage(file);
 
         const newPhoto: Photo = {
@@ -229,10 +245,14 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
         throw new Error(errData.error || 'Save failed');
       }
 
+      // Uložení prošlo - když se znovunačtení nepovede (např. vypršelá session),
+      // necháme ve stavu uložená data místo chybového objektu z API
       const freshResponse = await fetch(`/api/admin/coworkings/${coworking.slug}`);
-      const data = await freshResponse.json();
-      setCoworking(data);
-      setFormData(data);
+      if (freshResponse.ok) {
+        const data = await freshResponse.json();
+        setCoworking(data);
+        setFormData(data);
+      }
       setSaveStatus('success');
       setTimeout(() => setSaveStatus('idle'), 3000);
     } catch (error: any) {
@@ -268,6 +288,17 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
       <div className="flex items-center justify-center" style={{minHeight:320}}>
         <Loader className="w-6 h-6 animate-spin text-blue-600 mr-2" />
         <span className="text-gray-600">Načítám...</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 px-4 text-center" style={{minHeight:320}}>
+        <div className="text-gray-900 font-medium">{loadError}</div>
+        <Link href="/admin" className="text-blue-600 hover:text-blue-700 font-medium">
+          Zpět na přehled
+        </Link>
       </div>
     );
   }
@@ -335,7 +366,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
           </h2>
           <p className="text-sm text-gray-500 mb-5">
             Fotky se automaticky komprimují pro rychlé nahrávání. Přijímáme JPG, PNG i WebP do 10 MB.
-            První fotka je hlavní — zobrazí se na kartě a jako náhled.
+            První fotka je hlavní - zobrazí se na kartě a jako náhled.
           </p>
 
           {/* Photo grid */}
@@ -408,7 +439,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
               {uploadingPhoto ? (
                 <><Loader className="w-4 h-4 animate-spin" />Načítám...</>
               ) : (
-                <><Upload className="w-4 h-4" />Přidat fotky (JPG, PNG, WebP — do 10 MB)</>
+                <><Upload className="w-4 h-4" />Přidat fotky (JPG, PNG, WebP - do 10 MB)</>
               )}
             </button>
             {photoError && (
@@ -687,7 +718,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
                     <input
                       type="number"
                       min={0}
-                      placeholder="—"
+                      placeholder="-"
                       disabled={!entry.enabled}
                       value={entry.from ?? ''}
                       onChange={(e) => setFormData(prev => ({

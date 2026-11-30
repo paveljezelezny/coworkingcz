@@ -9,7 +9,7 @@
  *   2. Set ENV: EMAIL_PROVIDER=resend, RESEND_API_KEY=re_..., EMAIL_FROM="COW.OS <noreply@coworkings.cz>"
  *   3. Verify the sender domain in Resend dashboard.
  *
- * 'mock' is for unit tests — captures sent emails into an in-memory list.
+ * 'mock' is for unit tests - captures sent emails into an in-memory list.
  */
 
 export interface EmailPayload {
@@ -41,7 +41,7 @@ function getProvider(): EmailProvider {
 }
 
 function getFromAddress(): string {
-  return process.env.EMAIL_FROM || 'COW.OS <noreply@coworkings.cz>';
+  return process.env.EMAIL_FROM || 'COWORKINGS.cz <noreply@coworkings.cz>';
 }
 
 // In-memory store for 'mock' provider (used in tests)
@@ -55,6 +55,17 @@ async function sendViaConsole(payload: EmailPayload): Promise<EmailSendResult> {
     tag: payload.tag,
     textPreview: (payload.text || payload.html.replace(/<[^>]+>/g, '')).slice(0, 200),
   });
+  // V produkci je provider 'console' chyba konfigurace: mail nikam neodejde.
+  // Dřív se to hlásilo jako úspěch, takže registrace i reset hesla vypadaly
+  // v pořádku a uživatel čekal na mail, který nikdy nepřišel. Teď vracíme
+  // neúspěch, který logIfFailed zapíše do logu i do Sentry.
+  if (process.env.VERCEL_ENV === 'production') {
+    return {
+      success: false,
+      provider: 'console',
+      error: 'E-mail se neodeslal: v produkci chybí RESEND_API_KEY (nebo je EMAIL_PROVIDER=console).',
+    };
+  }
   return { success: true, provider: 'console', messageId: 'console-' + Date.now() };
 }
 
@@ -102,7 +113,7 @@ async function sendViaMock(payload: EmailPayload): Promise<EmailSendResult> {
 
 /**
  * Send an email via the configured provider.
- * Never throws — always returns a result object.
+ * Never throws - always returns a result object.
  */
 export async function sendEmail(payload: EmailPayload): Promise<EmailSendResult> {
   const provider = getProvider();
@@ -114,7 +125,7 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailSendResult>
   }
 }
 
-/** Used in tests — clear mock outbox between runs */
+/** Used in tests - clear mock outbox between runs */
 export function __clearMockOutbox() {
   __mockOutbox.length = 0;
 }

@@ -11,7 +11,7 @@ type Step = 'form' | 'verify';
 
 const COWORKER_BENEFITS = [
   'Přístup do sítě 100+ coworkingů',
-  'Marketplace — neomezené inzeráty',
+  'Marketplace - neomezené inzeráty',
   'Přidávání eventů do kalendáře',
   'Profil v adresáři coworkerů',
   'Special Deal nabídky',
@@ -21,7 +21,7 @@ const COWORKING_BENEFITS = [
   'Zvýrazněný profil v katalogu',
   'Special Deal badge na kartě',
   'Přidávání eventů (neomezeno)',
-  'COW.OS — správa členů, fakturace, QR platby',
+  'COW.OS - správa členů, fakturace, QR platby',
   'Přehled členů a plateb v dashboardu',
 ];
 
@@ -222,7 +222,7 @@ function RegistraceInner() {
                   <Stamp rotate={-4} color={PD.moss}>30 dní zdarma</Stamp>
                 </div>
                 <div style={{ fontFamily: PD_FONT_MONO, fontSize: 11, letterSpacing: 1.5, color: PD.inkMuted, textTransform: 'uppercase', marginBottom: 6, marginTop: 4 }}>
-                  — Co dostaneš
+                  - Co dostaneš
                 </div>
                 <div style={{ fontFamily: PD_FONT_DISPLAY, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', color: PD.ink, marginBottom: 14 }}>
                   {tab === 'coworker' ? 'Coworker plán' : 'Provozovatel plán'}

@@ -90,7 +90,7 @@ export default function CoworkingCard({ coworking, compact = false }: CoworkingC
             </div>
           )}
 
-          {/* Badges — top-right stack */}
+          {/* Badges - top-right stack */}
           {coworking.specialDeal?.enabled && coworking.specialDeal.badgeText && (
             <div className="absolute top-3 right-3 z-10">
               <div className="bg-amber-500 text-white px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
@@ -120,14 +120,14 @@ export default function CoworkingCard({ coworking, compact = false }: CoworkingC
             </div>
           </div>
 
-          {/* Short description — hidden in compact mode */}
+          {/* Short description - hidden in compact mode */}
           {!compact && (
             <p className="text-sm text-gray-600 mb-3 line-clamp-2 flex-grow">
               {coworking.shortDescription}
             </p>
           )}
 
-          {/* Amenities — hidden in compact mode */}
+          {/* Amenities - hidden in compact mode */}
           {!compact && (
             <div className="flex flex-wrap gap-1.5 mb-3">
               {amenityLabels.map((label, idx) => (
@@ -146,7 +146,7 @@ export default function CoworkingCard({ coworking, compact = false }: CoworkingC
             </div>
           )}
 
-          {/* Prices + CTA — always pinned to bottom of card */}
+          {/* Prices + CTA - always pinned to bottom of card */}
           <div className="mt-auto">
             {/* Info row: capacity + prices */}
             <div className="border-t border-gray-100 pt-3 mb-4 space-y-1.5">
@@ -178,7 +178,7 @@ export default function CoworkingCard({ coworking, compact = false }: CoworkingC
                     <span className="text-gray-500 font-normal">/měs</span>
                   </span>
                 ) : null}
-                {!coworking.prices?.hourly?.enabled && !coworking.prices?.dayPass?.enabled && !coworking.prices?.openSpace?.enabled && (
+                {!(coworking.prices?.hourly?.enabled && coworking.prices.hourly.from) && !(coworking.prices?.dayPass?.enabled && coworking.prices.dayPass.from) && !(coworking.prices?.openSpace?.enabled && coworking.prices.openSpace.from) && (
                   <div className="flex items-center gap-1.5 text-sm text-gray-500">
                     <DollarSign className="w-4 h-4 text-gray-400 flex-shrink-0" />
                     Cena na vyžádání

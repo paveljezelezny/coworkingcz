@@ -1,11 +1,11 @@
-// Paper Diary — design tokens (single source of truth)
+// Paper Diary - design tokens (single source of truth)
 // Mirror of CSS proměnných v globals.css. Pro inline style v TSX.
 
 export const PD = {
-  paper:      '#fbfbf2',  // hlavní BG (změna z #efe9dc — bělejší tón)
+  paper:      '#fbfbf2',  // hlavní BG (změna z #efe9dc - bělejší tón)
   paperLt:    '#f5f3e6',  // lehce krémový akcent (sidebary, hover BG)
-  paperWhite: '#ffffff',  // karty, dialogy — čistá bílá pro elevation
-  paperWarm:  '#fdfbf4',  // původní krémová — pro letterhead a maily
+  paperWhite: '#ffffff',  // karty, dialogy - čistá bílá pro elevation
+  paperWarm:  '#fdfbf4',  // původní krémová - pro letterhead a maily
   ink:        '#1a1a1a',
   inkSoft:    '#3a3a3a',
   inkMuted:   '#6b6558',
@@ -18,9 +18,11 @@ export const PD = {
   coral:      '#c76a54',
 } as const;
 
-export const PD_FONT_DISPLAY = '"Inter Tight", system-ui, sans-serif';
-export const PD_FONT_BODY    = '"Inter", system-ui, sans-serif';
-export const PD_FONT_HAND    = '"Caveat", "Bradley Hand", cursive';
+// Proměnné nastavuje next/font na <html>, viz src/app/fonts.ts. Fonty hostujeme
+// sami, aby se při návštěvě nechodilo pro písma na Google.
+export const PD_FONT_DISPLAY = 'var(--font-inter-tight), system-ui, sans-serif';
+export const PD_FONT_BODY    = 'var(--font-inter), system-ui, sans-serif';
+export const PD_FONT_HAND    = 'var(--font-caveat), "Bradley Hand", cursive';
 export const PD_FONT_MONO    = 'ui-monospace, "JetBrains Mono", Menlo, monospace';
 
 export const PD_PAPER_BG = `
