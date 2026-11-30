@@ -15,8 +15,8 @@ const FAQ: Array<{ q: string; a: string }> = [
     a: 'Základní zápis je zdarma. Profil zviditelníš a zavedeš si COW.OS přes placený plán pro provozovatele.',
   },
   {
-    q: 'Jak funguje 1 návštěva měsíčně zdarma pro coworkery?',
-    a: 'S placeným členstvím dostaneš každý měsíc 1 návštěvu (day pass) v libovolném coworkingu, který je v síti. Stačí ukázat QR kód u recepce.',
+    q: 'Jak fungují dny zdarma pro coworkery?',
+    a: 'S placeným členstvím máš až 3 dny zdarma měsíčně v coworcích, které se do programu zapojily. Do jednoho coworku nejvýš jednou za čtvrtletí a 3x za rok. Den si zarezervuješ na stránce coworkingu a na recepci ukážeš kód rezervace.',
   },
   {
     q: 'Můžu zrušit členství kdykoliv?',
@@ -255,7 +255,7 @@ export default function CenikyPage() {
                     </li>
                     <li style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                       <span style={{ color: PD.moss }}>✓</span>
-                      <span>5× 1 návštěva zdarma každý měsíc</span>
+                      <span>Každý z 5 členů až 3 dny zdarma měsíčně</span>
                     </li>
                   </ul>
                 </div>

@@ -248,12 +248,12 @@ export const COWORKER_MEMBERSHIP = {
   yearlyMonthlyPrice: Math.round(590 / 12), // 49 Kč/měs
   teamYearlyPrice: 1590,        // tým až 5 lidí
   teamMaxMembers: 5,
-  freeVisitsPerMonth: 1,
+  freeVisitsPerMonth: 3, // dny zdarma, pravidla v src/lib/free-day/core.ts (FREE_DAY_LIMITS)
   yearlyMonthlySaving: Math.round(99 * 12 - 590), // 598 Kč
 };
 
 export const COWORKER_MEMBERSHIP_BENEFITS = [
-  '1 bezplatná návštěva měsíčně v libovolném coworku',
+  'Až 3 dny zdarma měsíčně v zapojených coworcích',
   'Sleva na služby, eventy a produkty',
   'Pozvánka na naše akce a eventy',
   'Neomezené zveřejňování na marketplace',

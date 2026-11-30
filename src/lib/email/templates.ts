@@ -448,3 +448,85 @@ export function inviteConfirmation(_p: InviteConfirmationProps) {
   ].join('\n');
   return { subject, html, text };
 }
+
+// ─── DEN ZDARMA ──────────────────────────────────────────────────────────────
+
+const FREE_DAY_FOOTER = 'Tento e-mail posílá <strong>COWORKINGS.cz</strong> k rezervaci dne zdarma pro členy.';
+
+const btn = (url: string, label: string) =>
+  `<p style="margin:24px 0;"><a href="${url}" style="display:inline-block;padding:12px 24px;background:#1c1c1c;color:#fffdf8;text-decoration:none;font-weight:600;">${label}</a></p>`;
+
+interface FreeDayMemberProps {
+  memberName: string | null;
+  coworkingName: string;
+  coworkingAddress: string | null;
+  dayLabel: string; // "5. 1. 2027"
+  code: string;
+  profileUrl: string;
+  coworkingUrl: string;
+}
+
+export function freeDayBooked(p: FreeDayMemberProps) {
+  const subject = `Den zdarma ${p.dayLabel}: ${p.coworkingName}`;
+  const greeting = p.memberName ? `Dobrý den ${escapeHtml(p.memberName)},` : 'Dobrý den,';
+  const html = layoutHtml(`
+    <h1 style="font-size:22px;margin:0 0 16px;">Den zdarma je rezervovaný</h1>
+    <p>${greeting}</p>
+    <p>máte rezervovaný den zdarma v coworku <strong>${escapeHtml(p.coworkingName)}</strong>${p.coworkingAddress ? ` (${escapeHtml(p.coworkingAddress)})` : ''} na <strong>${p.dayLabel}</strong>.</p>
+    <p>Na recepci ukažte tento kód:</p>
+    <p style="font-family:ui-monospace,Menlo,monospace;font-size:28px;letter-spacing:4px;margin:8px 0 24px;"><strong>${p.code}</strong></p>
+    <p style="color:#5a5a5a;font-size:13px;">Otevírací dobu a pravidla prostoru si prosím ověřte u coworku. Když nemůžete přijít, rezervaci zrušte v profilu, uvolníte místo dalším a den se vám nezapočítá.</p>
+    ${btn(p.profileUrl, 'Moje dny zdarma →')}
+  `, FREE_DAY_FOOTER);
+  const text = `Den zdarma je rezervovaný
+
+${p.coworkingName}${p.coworkingAddress ? `, ${p.coworkingAddress}` : ''}
+Datum: ${p.dayLabel}
+Kód pro recepci: ${p.code}
+
+Když nemůžete přijít, zrušte rezervaci v profilu: ${p.profileUrl}
+Coworking: ${p.coworkingUrl}`;
+  return { subject, html, text };
+}
+
+export function freeDayCancelled(p: Omit<FreeDayMemberProps, 'code'>) {
+  const subject = `Zrušeno: den zdarma ${p.dayLabel}, ${p.coworkingName}`;
+  const greeting = p.memberName ? `Dobrý den ${escapeHtml(p.memberName)},` : 'Dobrý den,';
+  const html = layoutHtml(`
+    <h1 style="font-size:22px;margin:0 0 16px;">Rezervace je zrušená</h1>
+    <p>${greeting}</p>
+    <p>rezervaci dne zdarma v coworku <strong>${escapeHtml(p.coworkingName)}</strong> na <strong>${p.dayLabel}</strong> jsme zrušili. Den se vám do limitu nezapočítá.</p>
+    ${btn(p.coworkingUrl, 'Vybrat jiný den →')}
+  `, FREE_DAY_FOOTER);
+  const text = `Rezervace dne zdarma v coworku ${p.coworkingName} na ${p.dayLabel} je zrušená. Den se vám do limitu nezapočítá.\n${p.coworkingUrl}`;
+  return { subject, html, text };
+}
+
+interface FreeDayCoworkingProps {
+  coworkingName: string;
+  memberName: string | null;
+  dayLabel: string;
+  code: string;
+  cancelled: boolean;
+  manageUrl: string;
+}
+
+export function freeDayCoworkingNotice(p: FreeDayCoworkingProps) {
+  const who = p.memberName ? escapeHtml(p.memberName) : 'Člen COWORKINGS.cz';
+  const subject = p.cancelled
+    ? `Zrušený den zdarma ${p.dayLabel} (${p.coworkingName})`
+    : `Nový den zdarma ${p.dayLabel} (${p.coworkingName})`;
+  const html = layoutHtml(`
+    <h1 style="font-size:22px;margin:0 0 16px;">${p.cancelled ? 'Zrušená rezervace dne zdarma' : 'Nová rezervace dne zdarma'}</h1>
+    <p>Coworking: <strong>${escapeHtml(p.coworkingName)}</strong><br>Datum: <strong>${p.dayLabel}</strong><br>Člen: <strong>${who}</strong></p>
+    <p>Kód rezervace: <strong style="font-family:ui-monospace,Menlo,monospace;letter-spacing:2px;">${p.code}</strong>${p.cancelled ? '' : '. Příchod potvrďte ve správě coworkingu, záložka Den zdarma.'}</p>
+    ${btn(p.manageUrl, 'Otevřít správu →')}
+  `, 'Tento e-mail posílá <strong>COWORKINGS.cz</strong>, protože máte den zdarma zapnutý ve správě coworkingu.');
+  const text = `${p.cancelled ? 'Zrušená rezervace dne zdarma' : 'Nová rezervace dne zdarma'}
+Coworking: ${p.coworkingName}
+Datum: ${p.dayLabel}
+Člen: ${p.memberName ?? 'člen COWORKINGS.cz'}
+Kód rezervace: ${p.code}
+Správa: ${p.manageUrl}`;
+  return { subject, html, text };
+}

@@ -127,3 +127,23 @@ export async function sendRegistrationWelcomeEmail(args: SendArgs<Parameters<typ
   const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'registration-welcome' });
   return logIfFailed(res, 'registration-welcome');
 }
+
+// ─── DEN ZDARMA ───────────────────────────────────────────────────────────────
+
+export async function sendFreeDayBookedEmail(args: SendArgs<Parameters<typeof t.freeDayBooked>[0]>) {
+  const { subject, html, text } = t.freeDayBooked(args.props);
+  const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'free-day-booked' });
+  return logIfFailed(res, 'free-day-booked');
+}
+
+export async function sendFreeDayCancelledEmail(args: SendArgs<Parameters<typeof t.freeDayCancelled>[0]>) {
+  const { subject, html, text } = t.freeDayCancelled(args.props);
+  const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'free-day-cancelled' });
+  return logIfFailed(res, 'free-day-cancelled');
+}
+
+export async function sendFreeDayCoworkingNoticeEmail(args: SendArgs<Parameters<typeof t.freeDayCoworkingNotice>[0]>) {
+  const { subject, html, text } = t.freeDayCoworkingNotice(args.props);
+  const res = await sendEmail({ to: args.to, replyTo: args.replyTo, subject, html, text, tag: 'free-day-coworking' });
+  return logIfFailed(res, 'free-day-coworking');
+}

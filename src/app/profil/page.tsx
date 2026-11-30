@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import ChangePasswordCard from '@/components/ChangePasswordCard';
+import { MyFreeDays } from '@/components/free-day/MyFreeDays';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -2329,6 +2330,9 @@ function ProfilPageInner() {
 
             {/* Membership card */}
             <MembershipCard tier={profile.membershipTier} end={profile.membershipEnd} role={userRole} />
+
+            {/* Dny zdarma v zapojených coworcích */}
+            <MyFreeDays />
 
             {/* Doklady & předplatné */}
             <DokladySection />

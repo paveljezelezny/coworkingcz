@@ -4,6 +4,7 @@
  * that block DDL statements like ALTER TABLE.
  */
 import { PrismaClient } from '@prisma/client';
+import { readFileSync } from 'node:fs';
 
 const prisma = new PrismaClient({
   datasources: {
@@ -54,7 +55,40 @@ const migrations = [
 
   // ── RLS: každá tabulka vytvořená tímto skriptem musí mít RLS (docs/replan/lessons.md) ──
   `ALTER TABLE "Invitation" ENABLE ROW LEVEL SECURITY`,
+
+  // ── Den zdarma (2026-11-30): FreeDaySetting + rozšířený FreeVisit, RLS ──
+  ...sqlFileStatements('../prisma/sql/2026-11-30-free-day.sql'),
 ];
+
+/**
+ * Rozdělí .sql soubor na jednotlivé příkazy ($executeRawUnsafe neumí víc
+ * příkazů naráz). Blok `DO $$ ... END $$;` zůstane vcelku, komentáře pryč.
+ */
+function sqlFileStatements(relPath) {
+  let text;
+  try {
+    text = readFileSync(new URL(relPath, import.meta.url), 'utf8');
+  } catch (err) {
+    console.warn('  ⚠ Chybí soubor migrace', relPath, err.message);
+    return [];
+  }
+  const out = [];
+  let buf = [];
+  let inDo = false;
+  for (const line of text.split('\n')) {
+    if (!buf.length && (line.trim() === '' || line.trim().startsWith('--'))) continue;
+    if (line.trim().startsWith('--')) continue;
+    if (!buf.length && line.startsWith('DO $$')) inDo = true;
+    buf.push(line);
+    const done = inDo ? line.startsWith('END $$;') : line.trim().endsWith(';');
+    if (done) {
+      out.push(buf.join('\n').trim().replace(/;$/, ''));
+      buf = [];
+      inDo = false;
+    }
+  }
+  return out;
+}
 
 async function run() {
   console.log('Running pre-build migrations...');

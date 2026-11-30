@@ -130,14 +130,39 @@ model FreeVisit {
   id              String   @id @default(cuid())
   profileId       String
   profile         CoworkerProfile @relation(fields: [profileId], references: [id])
-  coworkingSlug   String
+  coworkingSlug   String   // interní coworkingSlug (ne customSlug)
+  // Kalendářní den návštěvy v Europe/Prague uložený jako půlnoc UTC (src/lib/free-day/core.ts)
   visitDate       DateTime
   month           Int
+  quarter         Int
   year            Int
+  status          String   @default("booked") // booked | checked_in | cancelled | no_show
+  code            String   @unique            // kód, který člen ukáže na recepci
+  checkedInAt     DateTime?
+  checkedInById   String?
+  cancelledAt     DateTime?
+  cancelledById   String?
+  noShowAt        DateTime?
   createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
 
+  // Částečné unikátní indexy (jeden den na člena, jeden coworking za čtvrtletí,
+  // jen pro nezrušené rezervace) Prisma neumí popsat, jsou jen v migraci:
+  // prisma/sql/2026-11-30-free-day.sql a scripts/migrate.mjs.
   @@index([profileId])
   @@index([coworkingSlug])
+  @@index([coworkingSlug, visitDate])
+  @@index([profileId, year])
+}
+
+// Nastavení dne zdarma pro coworking (zapíná správce v /spravce/[slug]).
+model FreeDaySetting {
+  coworkingSlug   String   @id  // interní coworkingSlug
+  enabled         Boolean  @default(false)
+  dailyCapacity   Int      @default(1)
+  updatedById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
 }
 
 // ==========================================

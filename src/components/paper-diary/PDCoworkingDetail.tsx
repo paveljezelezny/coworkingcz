@@ -11,6 +11,7 @@ import { AMENITY_LABELS } from '@/lib/types';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
 import { OPERATOR } from '@/lib/operator';
 import { NotebookPaper, Washi, Stamp, PhotoPlaceholder } from './primitives';
+import { FreeDayBooking } from '@/components/free-day/FreeDayBooking';
 
 export interface PDDetailCoworking {
   name: string;
@@ -188,6 +189,9 @@ export function PDCoworkingDetail({ cw }: { cw: PDDetailCoworking }) {
           </div>
         </div>
       </div>
+
+      {/* Den zdarma pro členy (vykreslí se jen u coworku, který ho má zapnutý) */}
+      <FreeDayBooking slug={cw.slug} publicSlug={cw.publicSlug} />
 
       {/* Photo strip (additional) */}
       {otherPhotos.length > 0 && (

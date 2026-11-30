@@ -8,10 +8,11 @@ import {
   ArrowLeft, Save, ExternalLink, CheckCircle, AlertCircle,
   Info, Clock, Wifi, DollarSign, Image, Phone, Globe, Mail,
   MapPin, Users, Building2, Tag, DoorOpen, Plus, Trash2, X,
-  AlertTriangle, Send, Loader2
+  AlertTriangle, Send, Loader2, CalendarCheck
 } from 'lucide-react';
 import { coworkingsData } from '@/lib/data/coworkings';
 import { AMENITY_LABELS } from '@/lib/types';
+import { FreeDayManager } from '@/components/free-day/FreeDayManager';
 
 const DAYS = [
   { key: 'mon', label: 'Pondělí' },
@@ -25,7 +26,7 @@ const DAYS = [
 
 const ALL_AMENITIES = Object.keys(AMENITY_LABELS);
 
-type Tab = 'info' | 'contact' | 'hours' | 'amenities' | 'pricing' | 'photos' | 'rooms' | 'media' | 'deal';
+type Tab = 'info' | 'contact' | 'hours' | 'amenities' | 'pricing' | 'photos' | 'rooms' | 'media' | 'deal' | 'freeday';
 
 interface RoomData {
   id: string;
@@ -422,6 +423,7 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
     { id: 'amenities', label: 'Vybavení', icon: <Wifi className="w-4 h-4" /> },
     { id: 'pricing', label: 'Ceny', icon: <DollarSign className="w-4 h-4" /> },
     { id: 'photos', label: 'Fotografie', icon: <Image className="w-4 h-4" /> },
+    { id: 'freeday', label: 'Den zdarma', icon: <CalendarCheck className="w-4 h-4" /> },
     // Taby Místnosti, Video & 3D a Special Deal jsou schované: ukládaly data,
     // která veřejný profil nikde nezobrazí, takže správce vyplňoval do prázdna.
     // Obsah tabů i ukládání v API zůstávají, až je detail začne zobrazovat,
@@ -505,6 +507,9 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
           {/* Content */}
           <div className="flex-1 min-w-0">
             <div className="bg-white rounded-xl border border-gray-200 p-6">
+
+              {/* TAB: Den zdarma (vlastní ukládání přes /api/free-days/manage) */}
+              {activeTab === 'freeday' && <FreeDayManager slug={params.slug} />}
 
               {/* TAB: Základní info */}
               {activeTab === 'info' && (
@@ -1415,8 +1420,9 @@ export default function EditCoworkingPage({ params }: EditPageProps) {
 
       {/* Spodní lišta s uložením - drží se u dolního okraje okna, takže Uložit
           je dosažitelné i uprostřed dlouhého formuláře. Nahoře to nejde:
-          PDNav (top:0, z-50) a sub-taby layoutu (top:70) tam už sedí. */}
-      <div className="sticky bottom-0 z-30 bg-white border-t border-gray-200">
+          PDNav (top:0, z-50) a sub-taby layoutu (top:70) tam už sedí.
+          Na záložce Den zdarma se schová: ta má vlastní ukládání. */}
+      <div className={`sticky bottom-0 z-30 bg-white border-t border-gray-200 ${activeTab === 'freeday' ? 'hidden' : ''}`}>
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-end gap-3">
           {savedAt && !error && (
             <span className="text-xs text-green-600 flex items-center gap-1">
