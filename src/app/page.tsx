@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITE_NAME } from '@/lib/site';
+import { SITE_NAME, joinFreeNote } from '@/lib/site';
 import { LOCATION_MIN_COUNT, slugifyLocation } from '@/lib/catalog';
 import {
   getFeaturedCoworkings,
@@ -256,6 +256,7 @@ export default async function Home() {
   });
 
   const data: PDHomeData = {
+    joinNote: joinFreeNote(),
     featured,
     events: pdEvents,
     listings: pdListings,

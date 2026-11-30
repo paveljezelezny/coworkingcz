@@ -12,7 +12,7 @@ export const SITE_NAME = 'COWORKINGS.cz';
  * měst jako "stav k". Nikdy sem nedávej new Date(): datum, které se mění při
  * každém buildu, vyhledávače přestanou brát vážně a čtenáři lže.
  */
-export const CATALOG_UPDATED = '2026-11-03';
+export const CATALOG_UPDATED = '2026-11-30';
 
 /**
  * Je web veřejně otevřený? Totéž co vypnutá pozvánková brána.
@@ -41,6 +41,25 @@ export function noLongDash<T>(value: T): T {
     return out as T;
   }
   return value;
+}
+
+/** Motto webu. Rozhodnutí vlastníka z 30. 11. 2026: žádné "největší portál",
+ *  dokud to neumíme doložit. Jedno místo, ať se texty nerozejdou. */
+export const SITE_TAGLINE = 'Pracujeme na největším coworkingovém portálu.';
+
+/** Poslední den, kdy je členství coworkera zdarma (rozhodnutí z 30. 11. 2026). */
+export const FREE_MEMBERSHIP_UNTIL = '2027-02-02';
+
+/**
+ * Věta o tom, že se coworkeři a freelanceři mohou přidat zdarma. Váže se na
+ * datum, aby po 2. 2. 2027 nelhala: registrace účtu zůstává zdarma, profil
+ * v adresáři je pak součást placeného členství.
+ */
+export function joinFreeNote(now: Date = new Date()): string {
+  const today = now.toISOString().slice(0, 10);
+  return today <= FREE_MEMBERSHIP_UNTIL
+    ? `Coworkeři a freelanceři se mohou přidat zdarma. Do ${formatDateCs(FREE_MEMBERSHIP_UNTIL)} je zdarma i členství s profilem v adresáři.`
+    : 'Coworkeři a freelanceři se mohou zdarma registrovat. Profil v adresáři je součástí členství.';
 }
 
 /** Absolutní adresa z cesty. */

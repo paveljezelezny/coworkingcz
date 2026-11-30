@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { PD, PD_FONT_DISPLAY, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from '@/components/paper-diary/tokens';
 import { NotebookPaper, Washi, Stamp } from '@/components/paper-diary/primitives';
 import { PLATFORM_PRICING } from '@/lib/types';
+import { loadCatalog, plainCity, pluralCoworking } from '@/lib/catalog';
+import { joinFreeNote } from '@/lib/site';
 
 export const metadata: Metadata = pageMeta({
   title: 'Pro coworkingy: profil v katalogu a správa členů',
@@ -12,8 +14,10 @@ export const metadata: Metadata = pageMeta({
   path: '/pro-coworkingy',
 });
 
+// Katalog se mění (přepisy v DB), počty na stránce se proto občas přepočítají.
+export const revalidate = 3600;
+
 const BENEFITS = [
-  { icon: '👀', title: 'Vidí tě 10k+ coworkerů', desc: 'Profil v adresáři + special deal badge na kartě.' },
   { icon: '📅', title: 'Eventy a workshopy', desc: 'Přidávej vlastní akce, dostávej je do kalendáře.' },
   { icon: '🏷️', title: 'Marketplace', desc: 'Inzeruj nabídky práce, zasedaček, sdílených stolů.' },
   { icon: '🐄', title: 'COW.OS - admin v ceně', desc: 'Správa členů, automatická fakturace, QR platby.' },
@@ -21,7 +25,18 @@ const BENEFITS = [
   { icon: '⭐', title: 'Email podpora', desc: 'Reagujeme do 24 h. Žádný robot, jen lidi.' },
 ];
 
-export default function ProCoworkingPage() {
+export default async function ProCoworkingPage() {
+  // Skutečné počty z katalogu, žádný odhad návštěvnosti ani počtu coworkerů.
+  const entries = await loadCatalog();
+  const cityCount = new Set(entries.map((e) => plainCity(e.cw.city))).size;
+  const benefits = [
+    {
+      icon: '👀',
+      title: `Katalog: ${entries.length} ${pluralCoworking(entries.length)} v ${cityCount} městech`,
+      desc: `Tvůj profil je v něm s adresou, ceníkem a fotkami. ${joinFreeNote()}`,
+    },
+    ...BENEFITS,
+  ];
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', background: PD.paper, fontFamily: PD_FONT_BODY }}>
       {/* Hero */}
@@ -63,7 +78,7 @@ export default function ProCoworkingPage() {
           Šest věcí, co zvednou tvůj coworking
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 22 }}>
-          {BENEFITS.map((f, i) => (
+          {benefits.map((f, i) => (
             <div
               key={i}
               style={{

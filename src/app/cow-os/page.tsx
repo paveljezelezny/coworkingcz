@@ -18,7 +18,7 @@ const FEATURES = [
   { icon: '📱', title: 'QR platby', desc: 'Každá faktura má SPAYD QR kód - člen zaplatí naskenováním z bankovní aplikace.', tone: PD.moss },
   { icon: '📊', title: 'Přehled', desc: 'Dashboard se stavem členů, faktur a plateb na jednom místě. Bez Excelu.', tone: PD.coral },
   { icon: '🏷️', title: 'Plány', desc: 'Definuj day pass, fix desk, virtual office. Cenotvorba, slevy, balíčky.', tone: PD.accent },
-  { icon: '🎯', title: 'Marketing', desc: 'Tvůj profil v adresáři, SEO, push do marketplace, eventy. Vidí tě 10k+ coworkerů.', tone: PD.amber },
+  { icon: '🎯', title: 'Marketing', desc: 'Tvůj profil v katalogu coworkingů, SEO, marketplace a eventy.', tone: PD.amber },
 ];
 
 export default function CowOsPage() {

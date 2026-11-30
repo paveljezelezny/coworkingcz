@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PD, PD_FONT_BODY, PD_FONT_HAND, PD_FONT_MONO } from './tokens';
 import { PDLogo } from './PDLogo';
 import { OPERATOR_SHORT } from '@/lib/operator';
+import { SITE_TAGLINE } from '@/lib/site';
 
 const COLS = [
   {
@@ -81,7 +82,7 @@ export function PDFooter() {
               <PDLogo variant="stacked" markSize={42} ink={PD.paperWhite} />
             </div>
             <p style={{ fontSize: 13, opacity: 0.7, lineHeight: 1.6, margin: 0 }}>
-              Největší coworkingový portál v ČR. Najdi prostor, eventy, lidi a zakázky.
+              {SITE_TAGLINE} Najdi prostor, eventy, lidi a zakázky.
             </p>
           </div>
 

@@ -184,7 +184,7 @@ export default function PreLandingClient() {
             textWrap: 'balance' as any,
           }}
         >
-          Jste připraveni na spuštění největší coworkingové platformy v ČR?
+          Pracujeme na největším coworkingovém portálu. Chcete být u spuštění?
         </h1>
 
         <p

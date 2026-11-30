@@ -404,7 +404,7 @@ const preLaunchLayout = (innerHtml: string) => `<!doctype html>
             coworkings<span style="color:#c76a54;font-family:'Bradley Hand',cursive;">.cz</span>
           </p>
           <p style="margin:0 0 24px;font-size:13px;color:#6b6558;text-transform:uppercase;letter-spacing:0.08em;">
-            největší coworkingová platforma v ČR
+            katalog coworkingů v České republice
           </p>
           ${innerHtml}
         </td></tr>

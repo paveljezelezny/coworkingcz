@@ -1861,11 +1861,14 @@ export const coworkingsData: CoworkingSpace[] = [
     phone: '+420 209 268 416',
     zipCode: '530 02',
     prices: {
+      // Ověřeno 30. 11. 2026 na p-pink.cz/coworking: denní cenu web neuvádí
+      // (dřívějších 80 Kč za den tam není). Měsíční tarify bez DPH: Flexi na
+      // 10 dní 1 550 Kč, Flexi neomezeně 2 600 Kč, Fix 3 100 Kč.
       hourly:    { enabled: false,  from: null   },
-      dayPass:   { enabled: true,  from: 80  },
-      openSpace: { enabled: false,  from: null },
-      fixDesk:   { enabled: false, from: null },
-      office:    { enabled: false, from: null },
+      dayPass:   { enabled: true,  from: null },
+      openSpace: { enabled: true,  from: 1550 },
+      fixDesk:   { enabled: true,  from: 3100 },
+      office:    { enabled: true,  from: null },
     },
     shortDescription: 'Pardubický podnikatelský inkubátor s flexibilním coworkingem a multimediálním studiem.',
     website: 'https://p-pink.cz',

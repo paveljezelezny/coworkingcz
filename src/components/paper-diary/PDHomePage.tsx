@@ -43,6 +43,8 @@ export interface PDHomeData {
     budgetLabel: string;    // např. "12 000 Kč" nebo "Dohodou"
   }>;
   cities: Array<{ name: string; count: number; href?: string }>;
+  /** Věta o registraci zdarma (joinFreeNote), vázaná na datum. */
+  joinNote?: string;
   stats: {
     coworkings: number;
     cities: number;
@@ -145,17 +147,23 @@ export function PDHomePage({ data }: { data: PDHomeData }) {
               textWrap: 'balance', maxWidth: 1100,
             }}
           >
-            Největší coworkingový{' '}
+            Pracujeme na největším coworkingovém{' '}
             <span style={{ fontStyle: 'italic', fontWeight: 400, color: PD.accent, position: 'relative', display: 'inline-block' }}>
-              portál
+              portálu
               <HandUnderline color={PD.margin} offset={-8} />
-            </span>{' '}
-            v Česku.
+            </span>
+            .
           </h1>
 
           <p style={{ fontSize: 17, lineHeight: 1.5, color: PD.inkSoft, margin: 0, maxWidth: 620 }}>
             {heroCounts ? `${heroCounts}. ` : ''}Všechno, co potřebuje někdo, kdo nepracuje z domova.
           </p>
+          {data.joinNote && (
+            <p style={{ fontSize: 15, lineHeight: 1.5, color: PD.inkSoft, margin: '10px 0 0', maxWidth: 620 }}>
+              {data.joinNote}{' '}
+              <Link href="/registrace" style={{ color: PD.accent, fontWeight: 600 }}>Registrovat se →</Link>
+            </p>
+          )}
 
           {/* Search block */}
           <div style={{ marginTop: 36, maxWidth: 860 }}>
