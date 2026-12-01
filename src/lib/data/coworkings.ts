@@ -2637,8 +2637,11 @@ export const coworkingsData: CoworkingSpace[] = [
   createCoworking('cw_fleksi_prostor', 'FLEKSI Prostor (Brumlovka)', 'Praha', 'Praha', {
     website: 'https://www.fleksiprostor.cz/pobocky/beta',
     amenities: ['wifi', 'meeting_rooms', 'kitchen', 'printer', 'reception', '24h_access', 'cafe', 'phone_booth', 'air_conditioning'],
-    capacity: 80,
-    areaM2: 1500,
+    // Záznam je od 1. 12. 2026 pobočka Beta. Budova B (Vyskočilova 1422/1a) coworking nenabízí,
+    // jen kanceláře pro týmy od 40 lidí; Filadelfie má vlastní záznam cw_fleksi_filadelfie.
+    // Zdroj: https://www.fleksiprostor.cz/pobocky/beta (research 30. 11. 2026).
+    capacity: 265,
+    areaM2: 3000,
 
     photos: [],
 
@@ -2646,14 +2649,9 @@ export const coworkingsData: CoworkingSpace[] = [
     zipCode: '140 00',
     phone: '+420 720 730 000',
     email: 'info@fleksi.cz',
-    description: 'FLEKSI Prostor je moderní servisovaná kancelář a coworking v srdci Brumlovky v Praze 4. Nabízí Fix Desk i Flex Desk, plně vybavené kanceláře, zasedací místnosti a event space. V ceně Wi-Fi, káva a další nápoje. Tři pobočky: FLEKSI Budova B (Vyskočilova 1422/1a), FLEKSI Beta (Vyskočilova 1481/4), FLEKSI Filadelfie (Želetavská 1525/1).',
-    shortDescription: 'Servisované kanceláře a coworking na Brumlovce v Praze 4 (3 pobočky).',
+    description: 'Pobočka FLEKSI v 1. a 2. patře budovy Beta na Brumlovce v Praze 4, 7 minut pěšky od metra Budějovická. Nabízí sdílená i vlastní místa v coworkingu, privátní kanceláře, 13 zasedacích a eventových prostor včetně sálu pro 40 osob a střešní terasu. Pravidelní členové mají přístup 24/7 přes mobilní aplikaci. Druhá pobočka s coworkingem je FLEKSI Filadelfie (Želetavská 1525/1).',
+    shortDescription: 'Coworking a servisované kanceláře FLEKSI v budově Beta na Brumlovce, 7 minut pěšky od metra Budějovická.',
     services: 'Fix Desk a Flex Desk (flexibilní denní / měsíční přístup), servisované kanceláře pro týmy, zasedací místnosti k rezervaci, event space. V ceně Wi-Fi, káva, čaj a další nápoje. Recepce, tiskárna, telefonní budky, klimatizace, přístup 24/7 pro členy.',
-    locations: [
-      { id: 'cw_fleksi_prostor_l1', name: 'FLEKSI Budova B', address: 'Vyskočilova 1422/1a, 140 00 Praha 4', city: 'Praha', isPrimary: true },
-      { id: 'cw_fleksi_prostor_l2', name: 'FLEKSI Beta', address: 'Vyskočilova 1481/4, 140 00 Praha 4', city: 'Praha', isPrimary: false },
-      { id: 'cw_fleksi_prostor_l3', name: 'FLEKSI Filadelfie', address: 'Želetavská 1525/1, 140 00 Praha 4', city: 'Praha', isPrimary: false },
-    ],
   }),
   // ── Doplněno 30. 11. 2026 researchem chybějících coworkingů v ČR ──
   // Každý záznam ověřený na webu podniku, zdroje a vyřazená místa v
