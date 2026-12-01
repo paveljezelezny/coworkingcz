@@ -3609,7 +3609,7 @@ export const coworkingsData: CoworkingSpace[] = [
   }),
   // ── Slovensko, doplněno 30. 11. 2026 researchem ──
   // country: SK, ceny v eurech (měna v src/lib/country.ts). Kraje v českém tvaru,
-  // města slovensky. Zdroje a 109 vyřazených: Coworkings/research/2026-11-30/slovensko.json.
+  // města slovensky. Zdroje a 102 vyřazených: Coworkings/research/2026-11-30/slovensko.json.
   // Městská část Bratislavy a Košic je jen v researchi (pole district).
   createCoworking('cw_h2o_coworking', 'H2O Coworking', 'Bratislava', 'Bratislavský kraj', {
     photos: [{ id: 'cw_h2o_coworking_p1', url: 'https://paysy.s3.eu-central-1.amazonaws.com/paysy/h2o-coworking/files/79935893383343cfb6419fbf1e522b4b.jpg', caption: 'H2O Coworking', isPrimary: true }, { id: 'cw_h2o_coworking_p2', url: 'https://paysy.s3.eu-central-1.amazonaws.com/paysy/h2o-coworking/files/d64ceedf7c4642ba83030af802af230f.jpg', caption: 'H2O Coworking (2)', isPrimary: false }, { id: 'cw_h2o_coworking_p3', url: 'https://paysy.s3.eu-central-1.amazonaws.com/paysy/h2o-coworking/files/80de06dc0b7b45b190c9d85e65fda4db.jpg', caption: 'H2O Coworking (3)', isPrimary: false }],
@@ -4411,6 +4411,94 @@ export const coworkingsData: CoworkingSpace[] = [
     openingHours: { mon: '08:00-17:00', tue: '08:00-17:00', wed: '08:00-17:00', thu: '08:00-17:00', fri: '08:00-17:00' },
     amenities: ['wifi', 'kitchen', 'printer', 'projector', 'locker', 'meeting_rooms', 'cafe', 'terrace', 'events'],
     prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: 10 }, openSpace: { enabled: true, from: 100 }, fixDesk: { enabled: true, from: 120 }, office: { enabled: false, from: null } },
+  }),
+  // ── Slovensko, k ověření (Pavel 1. 12. 2026: zatím zařadit, web není veřejný) ──
+  createCoworking('cw_h_business_center_flexi_floor', 'H Business Center (Flexi Floor)', 'Bratislava', 'Bratislavský kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://www.h-bc.sk/ | Web 1. 12. 2026 funguje, © 2024, bez datovaného obsahu. Nesoulad adresy: web uvádí Rožňavská 61, realitní portály (kancelarieinfo.sk, kancelarie.sk, officerentinfo.sk) a OpenStreetMap Rožňavská 24 (821 04); Rožňavská 61 je v OSM jiná budova (Krajský dopravný inšpektorát, 830 08). Použita adresa z webu podniku, ověřit.
+    country: 'SK',
+    address: 'Rožňavská 61',
+    zipCode: '821 04',
+    phone: '+421 903 777 754',
+    email: 'spravca@h-bc.sk',
+    website: 'https://www.h-bc.sk/',
+    shortDescription: 'Kancelářská budova v Ružinově s patrem Flexi Floor: hot desk, pracovní boxy a malé kanceláře.',
+    description: 'Šestipodlažní administrativní budova v Ružinově s patrem Flexi Floor pro jednotlivce a malé firmy. Nabízí hot desk, pracovní box (workbay) a samostatné kanceláře pro 1-2 osoby s technickým vybavením v ceně. V budově je kantýna, recepce, vstup 24/7 přes aplikaci nebo kartu, bezplatné parkování a nabíjení elektromobilů.',
+    openingHours: { mon: '00:00-24:00', tue: '00:00-24:00', wed: '00:00-24:00', thu: '00:00-24:00', fri: '00:00-24:00', sat: '00:00-24:00', sun: '00:00-24:00' },
+    amenities: ['wifi', 'reception', 'parking', 'electric_car', 'bike_storage'],
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: 120 }, fixDesk: { enabled: false, from: null }, office: { enabled: true, from: 250 } },
+  }),
+  createCoworking('cw_regus_kosice_cassovar', 'Regus Košice Cassovar', 'Košice', 'Košický kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://www.regus.com/en/sk/7573 (Incapsula, obsah nejde přečíst automaticky) | Stav nejasný: stránka centra na old.regus.com vrací 404, centrum chybí v aktuálním seznamu slovenských center Regus, Workthere ho vede jako odstraněné, NearU vrací 410, inzerát na kancelarie.sk je stažený. Některé jazykové verze regus.com měly štítek 'opening soon'. Ověřit ručně v prohlížeči.
+    country: 'SK',
+    address: 'Žriedlová 13',
+    zipCode: '040 01',
+    website: 'https://www.regus.com/en/sk/7573',
+    shortDescription: 'Centrum sítě Regus v administrativní budově Cassovar u hlavního nádraží v Košicích.',
+    description: 'Centrum sítě Regus ve 4. patře administrativní budovy Cassovar na Žriedlové ulici, nedaleko hlavního nádraží.',
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: null }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
+  }),
+  createCoworking('cw_hq_bratislava_seberiniho', 'HQ Bratislava Seberíniho', 'Bratislava', 'Bratislavský kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://www.regus.com/en/sk/10261 (Incapsula, obsah nejde přečíst automaticky) | Stav nejasný: otevření ohlášené na květen 2026, dnes ho old.regus.com v seznamu slovenských center nemá a stránka bratislava-seberiniho vrací 404. Ověřit ručně v prohlížeči.
+    country: 'SK',
+    address: 'Seberíniho 482/1',
+    zipCode: '821 03',
+    website: 'https://www.regus.com/en/sk/10261',
+    shortDescription: 'Centrum značky HQ (skupina IWG) na Seberíniho ulici v Ružinově, ohlášené na květen 2026.',
+    description: 'Centrum značky HQ ze skupiny IWG na Seberíniho ulici v Ružinově. IWG jeho otevření ohlásila na květen 2026.',
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: null }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
+  }),
+  createCoworking('cw_365_labb', '365.labb', 'Banská Bystrica', 'Banskobystrický kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://facebook.com/365.labb (odkaz z Asociácie coworkingových centier). Vlastní web 365labb.sk je od 30. 11. 2026 v 'údržbě' (503), na mobilu přesměrovává na cizí zkracovač a sitemap má stovky spamových stránek, proto ho katalog neodkazuje. | Archiv 7/2026 ukazuje fungující coworking. Dnes provoz nejde ověřit, web je zřejmě napadený. Ověřit telefonem nebo přes Facebook.
+    country: 'SK',
+    address: 'Lazovná 5',
+    zipCode: '974 01',
+    phone: '+421 908 565 464',
+    email: 'ahoj@365labb.sk',
+    website: 'https://facebook.com/365.labb',
+    shortDescription: 'Komunitní coworking a inovační centrum 365.bank v centru Banské Bystrice, sdílená i pevná místa a kanceláře.',
+    description: 'Komunitní coworking, který v Banské Bystrici otevřela 365.bank jako inovační centrum s moderní technikou. Nabízí sdílené i pevné místo a vlastní kancelář na poptávku, ceník nezveřejňuje. Je členem Asociace coworkingových center.',
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: null }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
+  }),
+  createCoworking('cw_coworking_hubb', 'Coworking HUBB', 'Banská Bystrica', 'Banskobystrický kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://hubb.sk/ (od 30. 11. 2026 za heslem, HTTP 401) | Archiv 6/2026 ukazuje nový coworking. Dnes je web za heslem ('HUBB noviny - priprava'). Ověřit.
+    country: 'SK',
+    address: 'Hurbanova 8',
+    zipCode: '974 01',
+    phone: '+421 944 840 468',
+    email: 'info@hubb.sk',
+    website: 'https://hubb.sk/',
+    shortDescription: 'Malý coworking pro 8 lidí v centru Banské Bystrice s denním vstupem a flexibilním i pevným místem.',
+    description: 'Malý coworking v centru Banské Bystrice s osmi pracovními místy. Nabízí denní vstup a měsíční flexibilní nebo pevné místo.',
+    capacity: 8,
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: 15 }, openSpace: { enabled: true, from: 99 }, fixDesk: { enabled: true, from: 129 }, office: { enabled: false, from: null } },
+  }),
+  createCoworking('cw_masokombinat_space', 'Mäsokombinát Space', 'Bratislava', 'Bratislavský kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://www.masokombinat.space/coworking/ (30. 11. a 1. 12. 2026 údržba, HTTP 503) | Web je v údržbě, provoz nejde ověřit. Katalogy coworkingy.sk a remotely.sk ho vedou. Ověřit.
+    country: 'SK',
+    address: 'Prievozská 18',
+    zipCode: '821 09',
+    website: 'https://www.masokombinat.space/coworking/',
+    shortDescription: 'Komunitní coworking v bývalém masokombinátu na Prievozské ulici v Ružinově, provozuje ho o. z. Prasiatko.',
+    description: 'Komunitní prostor v areálu bývalého masokombinátu na Prievozské ulici v Ružinově, který provozuje občanské sdružení Prasiatko. Kromě coworkingu slouží i pro hudbu a akce.',
+    amenities: ['events'],
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: null }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
+  }),
+  createCoworking('cw_coworkingove_centrum_dubnica', 'Coworkingové centrum Dubnica nad Váhom', 'Dubnica nad Váhom', 'Trenčínský kraj', {
+    // K OVĚŘENÍ PŘED SPUŠTĚNÍM: Pavel 1. 12. 2026 rozhodl zařadit zatím bez ověření provozu (web není veřejný). Co nefunguje, skrýt.
+    // Research 30. 11. 2026 (Slovensko), zdroj: https://www.dubnica.eu/udalosti-v-meste/aktuality/nase-mesto-dnes-svojou-navstevou-poctil-francuzsky-velvyslanec-j-e-p-nicolas-suran-4424sk.html (vlastní web centrum nemá) | Centrum zatím nemá vlastní web ani zveřejněné podmínky, není jisté, že je otevřené veřejnosti. Ověřit u města.
+    country: 'SK',
+    address: 'Partizánska 151/3',
+    zipCode: '018 41',
+    website: 'https://www.dubnica.eu/udalosti-v-meste/aktuality/nase-mesto-dnes-svojou-navstevou-poctil-francuzsky-velvyslanec-j-e-p-nicolas-suran-4424sk.html',
+    shortDescription: 'Nové městské coworkingové centrum v budově bývalé II. základní školy na Partizánské ulici.',
+    description: 'Město Dubnica nad Váhom zřizuje coworkingové centrum v budově bývalé II. základní školy na Partizánské ulici, veřejně ho zmínilo v červnu 2026. Podmínky pro veřejnost a ceník zatím město nezveřejnilo.',
+    prices: { hourly: { enabled: true, from: null }, dayPass: { enabled: true, from: null }, openSpace: { enabled: true, from: null }, fixDesk: { enabled: false, from: null }, office: { enabled: false, from: null } },
   }),
 ];
 

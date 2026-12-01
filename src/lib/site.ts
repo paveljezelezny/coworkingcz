@@ -12,7 +12,7 @@ export const SITE_NAME = 'COWORKINGS.cz';
  * měst jako "stav k". Nikdy sem nedávej new Date(): datum, které se mění při
  * každém buildu, vyhledávače přestanou brát vážně a čtenáři lže.
  */
-export const CATALOG_UPDATED = '2026-11-30';
+export const CATALOG_UPDATED = '2026-12-01';
 
 /**
  * Je web veřejně otevřený? Totéž co vypnutá pozvánková brána.
